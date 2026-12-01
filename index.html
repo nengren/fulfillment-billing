@@ -556,24 +556,28 @@ hr.div{border:none;border-top:1px solid var(--border-light);margin:20px 0}
 <!-- ══ MODAL: UNMATCHED SKU ══ -->
 <div class="modal-backdrop hidden" id="unmatchedModal">
 <div class="modal modal-sm">
-  <div class="modal-title">⚠️ 发现未匹配的 SKU</div>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+    <div class="modal-title" style="margin:0">⚠️ 发现未匹配的 SKU</div>
+    <button onclick="closeModal('unmatchedModal')" style="background:none;border:none;cursor:pointer;font-size:20px;line-height:1;color:var(--text2);padding:4px 8px" title="关闭">✕</button>
+  </div>
   <div class="modal-sub">以下SKU在客户配置中不存在，对应订单已按 ¥0 计算。请补录价格后重新计算，补录内容会自动保存到客户配置。</div>
   <div id="unmatchedDefaultHint" style="display:none;margin-bottom:10px;padding:10px 14px;background:var(--accent-light);border-radius:var(--radius-sm);border:1px solid var(--accent);font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:10px">
     <span id="unmatchedDefaultText"></span>
     <button class="btn btn-primary btn-sm" onclick="fillDefaultPrice()">一键填入默认价</button>
   </div>
-  <div style="display:flex;gap:8px;margin-bottom:12px">
+  <div style="display:flex;gap:8px;margin-bottom:8px;align-items:center">
     <button class="btn btn-ghost btn-sm" onclick="copyUnmatchedSkus()">📋 一键复制所有SKU</button>
     <button class="btn btn-ghost btn-sm" onclick="batchFillUnmatched()">✏️ 批量填充单价</button>
+    <input id="unmatchedSearchInput" type="text" placeholder="搜索SKU…" oninput="filterUnmatchedRows(this.value)" style="height:30px;padding:0 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;width:160px;background:var(--surface);color:var(--text)">
+  </div>
+  <div style="display:flex;gap:8px;margin-bottom:12px">
+    <button class="btn btn-secondary btn-sm" onclick="closeModal('unmatchedModal')">忽略，继续查看</button>
+    <button class="btn btn-primary btn-sm" onclick="applyUnmatchedPatch()">保存并重新计算</button>
   </div>
   <div class="warn-box" id="unmatchedSummary"></div>
   <div class="table-wrap">
     <table><thead><tr><th>库存SKU</th><th>涉及订单数</th><th>补录代发费 (元) *</th><th>货物单价 (可选)</th></tr></thead>
     <tbody id="unmatchedBody"></tbody></table>
-  </div>
-  <div class="modal-footer">
-    <button class="btn btn-secondary" onclick="closeModal('unmatchedModal')">忽略，继续查看</button>
-    <button class="btn btn-primary" onclick="applyUnmatchedPatch()">保存并重新计算</button>
   </div>
 </div>
 </div>
@@ -1834,6 +1838,14 @@ function copyUnmatchedSkus(){
   });
 }
 
+function filterUnmatchedRows(q){
+  const kw=q.trim().toLowerCase();
+  document.querySelectorAll('#unmatchedBody tr').forEach(tr=>{
+    const sku=(tr.querySelector('td')?.textContent||'').toLowerCase();
+    tr.style.display=(!kw||sku.includes(kw))?'':'none';
+  });
+}
+
 function batchFillUnmatched(){
   const price=prompt('请输入要批量填充的单价（填入后覆盖所有空白输入框）：');
   if(price===null)return; // 取消
@@ -1871,6 +1883,8 @@ function showUnmatchedModal(unmatchedMap,client){
       </div></td>`;
     tbody.appendChild(tr);
   });
+  const si=document.getElementById('unmatchedSearchInput');if(si)si.value='';
+  filterUnmatchedRows('');
   document.getElementById('unmatchedModal').classList.remove('hidden');
 }
 
