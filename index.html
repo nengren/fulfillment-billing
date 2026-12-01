@@ -221,16 +221,18 @@ hr.div{border:none;border-top:1px solid var(--border-light);margin:20px 0}
     </svg>
     代发费计算工具
   </div>
+  <div style="display:flex;gap:6px;align-items:center">
+    <button class="btn btn-ghost btn-sm" onclick="exportBackup()" title="备份所有数据（客户配置+账单历史）">⬇ 备份数据</button>
+    <button class="btn btn-ghost btn-sm" onclick="document.getElementById('restoreInput').click()" title="从备份文件恢复数据">⬆ 恢复数据</button>
+    <input type="file" id="restoreInput" accept=".json" style="display:none" onchange="importBackup(this)">
+  </div>
   <div class="nav-tabs">
     <button class="nav-tab active" onclick="switchPage('clients',this)">客户管理</button>
     <button class="nav-tab" onclick="switchPage('calculate',this)">月度结算</button>
     <button class="nav-tab" onclick="switchPage('history',this)">历史记录</button>
   </div>
-  <div style="display:flex;gap:8px;align-items:center;margin-left:auto">
-    <span style="font-size:11px;color:var(--text3);font-family:monospace;letter-spacing:.3px">v2026.12.01-5</span>
-    <button class="btn btn-ghost btn-sm" onclick="exportBackup()" title="备份所有数据（客户配置+账单历史）">⬇ 备份数据</button>
-    <button class="btn btn-ghost btn-sm" onclick="document.getElementById('restoreInput').click()" title="从备份文件恢复数据">⬆ 恢复数据</button>
-    <input type="file" id="restoreInput" accept=".json" style="display:none" onchange="importBackup(this)">
+  <div style="display:flex;gap:8px;align-items:center">
+    <span style="font-size:11px;color:var(--text3);font-family:monospace;letter-spacing:.3px">v2026.12.01-6</span>
   </div>
 </nav>
 
@@ -2680,7 +2682,9 @@ async function clearAllHistory(){
   await refreshBilledCache();
   renderClients();
   const now=new Date();
-  document.getElementById('calcMonth').value=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  // 1-15号大概率在算上个月，自动跳上月
+  const targetDate=now.getDate()<=15?new Date(now.getFullYear(),now.getMonth()-1,1):now;
+  document.getElementById('calcMonth').value=`${targetDate.getFullYear()}-${String(targetDate.getMonth()+1).padStart(2,'0')}`;
   // 全局禁用number input滚轮改值
   document.addEventListener('wheel',e=>{if(document.activeElement?.type==='number')e.preventDefault();},{passive:false});
 })();
