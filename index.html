@@ -226,6 +226,11 @@ hr.div{border:none;border-top:1px solid var(--border-light);margin:20px 0}
     <button class="nav-tab" onclick="switchPage('calculate',this)">月度结算</button>
     <button class="nav-tab" onclick="switchPage('history',this)">历史记录</button>
   </div>
+  <div style="display:flex;gap:8px;align-items:center;margin-left:auto">
+    <button class="btn btn-ghost btn-sm" onclick="exportBackup()" title="备份所有数据（客户配置+账单历史）">⬇ 备份数据</button>
+    <button class="btn btn-ghost btn-sm" onclick="document.getElementById('restoreInput').click()" title="从备份文件恢复数据">⬆ 恢复数据</button>
+    <input type="file" id="restoreInput" accept=".json" style="display:none" onchange="importBackup(this)">
+  </div>
 </nav>
 
 <div class="toast-container" id="toastContainer"></div>
@@ -674,6 +679,53 @@ function dbGet(key){return new Promise((res,rej)=>{const t=db.transaction(STORE,
 function dbPut(obj){return new Promise((res,rej)=>{const t=db.transaction(STORE,'readwrite');const r=t.objectStore(STORE).put(obj);r.onsuccess=()=>res();r.onerror=e=>rej(e.target.error)})}
 function dbDelete(key){return new Promise((res,rej)=>{const t=db.transaction(STORE,'readwrite');const r=t.objectStore(STORE).delete(key);r.onsuccess=()=>res();r.onerror=e=>rej(e.target.error)})}
 function dbGetAll(){return new Promise((res,rej)=>{const t=db.transaction(STORE,'readonly');const r=t.objectStore(STORE).getAll();r.onsuccess=()=>res(r.result);r.onerror=e=>rej(e.target.error)})}
+
+// ══════════════════════════════════════
+//  备份 / 恢复
+// ══════════════════════════════════════
+async function exportBackup(){
+  try{
+    const bills=await dbGetAll();
+    const backup={
+      version:1,
+      exportedAt:new Date().toISOString(),
+      clients:JSON.parse(localStorage.getItem('fc_clients2')||'[]'),
+      bills
+    };
+    const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    const dateStr=new Date().toISOString().slice(0,10);
+    a.href=url;a.download=`fulfillment-backup-${dateStr}.json`;
+    a.click();URL.revokeObjectURL(url);
+    toast('备份成功，文件已下载','success');
+  }catch(e){toast('备份失败：'+e.message,'error');}
+}
+
+async function importBackup(input){
+  const file=input.files[0];input.value='';
+  if(!file)return;
+  if(!confirm(`恢复数据将覆盖当前所有客户配置和账单历史，确定继续吗？`))return;
+  try{
+    const text=await file.text();
+    const backup=JSON.parse(text);
+    if(!backup.version||!Array.isArray(backup.clients)||!Array.isArray(backup.bills))
+      throw new Error('文件格式不正确');
+    // 恢复客户配置
+    localStorage.setItem('fc_clients2',JSON.stringify(backup.clients));
+    // 清空并恢复账单
+    await new Promise((res,rej)=>{
+      const t=db.transaction(STORE,'readwrite');
+      t.objectStore(STORE).clear();
+      t.oncomplete=res;t.onerror=e=>rej(e.target.error);
+    });
+    for(const bill of backup.bills) await dbPut(bill);
+    // 刷新界面
+    clients=JSON.parse(localStorage.getItem('fc_clients2')||'[]');
+    renderClients();
+    toast(`恢复成功：${backup.clients.length} 个客户，${backup.bills.length} 条账单记录`,'success');
+  }catch(e){toast('恢复失败：'+e.message,'error');}
+}
 
 async function autoClean45Days(){
   const all = await dbGetAll();
