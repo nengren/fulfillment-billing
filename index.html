@@ -1951,6 +1951,12 @@ async function applyUnmatchedPatch(){
   });
   calcResult.fulfillTotal=newFulfill;
   calcResult.grandTotal=newFulfill+calcResult.returnTotal+calcResult.storageTotal+(calcResult.goodsTotal||0);
+  // rebuild unmatchedMap from remaining unmatched orders
+  const newUnmatchedMap={};
+  calcResult.orderDetails.forEach(r=>{
+    if(r.unmatched) newUnmatchedMap[r.sku]=(newUnmatchedMap[r.sku]||0)+1;
+  });
+  window._lastUnmatchedMap=Object.keys(newUnmatchedMap).length?newUnmatchedMap:null;
   await saveBill(calcResult);
   renderResult();
   toast('重新计算完成 ✓','success');
