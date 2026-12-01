@@ -227,7 +227,7 @@ hr.div{border:none;border-top:1px solid var(--border-light);margin:20px 0}
     <button class="nav-tab" onclick="switchPage('history',this)">历史记录</button>
   </div>
   <div style="display:flex;gap:8px;align-items:center;margin-left:auto">
-    <span style="font-size:11px;color:var(--text3);font-family:monospace;letter-spacing:.3px">v2026.12.01-4</span>
+    <span style="font-size:11px;color:var(--text3);font-family:monospace;letter-spacing:.3px">v2026.12.01-5</span>
     <button class="btn btn-ghost btn-sm" onclick="exportBackup()" title="备份所有数据（客户配置+账单历史）">⬇ 备份数据</button>
     <button class="btn btn-ghost btn-sm" onclick="document.getElementById('restoreInput').click()" title="从备份文件恢复数据">⬆ 恢复数据</button>
     <input type="file" id="restoreInput" accept=".json" style="display:none" onchange="importBackup(this)">
@@ -1878,12 +1878,17 @@ function showUnmatchedModal(unmatchedMap,client){
   const tbody=document.getElementById('unmatchedBody');tbody.innerHTML='';
   skus.forEach(sku=>{
     const tr=document.createElement('tr');tr.className='sku-patch-row';
-    tr.innerHTML=`<td class="mono">${sku}</td><td>${unmatchedMap[sku]} 单</td>
-      <td><input class="sku-patch-input" type="number" step="0.01" placeholder="必填" data-sku="${sku}"></td>
+    // Use DOM API to set data-sku to avoid HTML attribute encoding issues (e.g. quotes in SKU names)
+    tr.innerHTML=`<td class="mono"></td><td>${unmatchedMap[sku]} 单</td>
+      <td><input class="sku-patch-input" type="number" step="0.01" placeholder="必填"></td>
       <td><div style="display:flex;gap:4px;align-items:center">
-        <input class="sku-goods-input" type="number" step="0.01" placeholder="可不填" data-sku="${sku}" style="width:90px">
-        <select class="sku-goods-currency" data-sku="${sku}" style="border:1px solid var(--border);border-radius:6px;padding:5px 4px;font-size:12px;background:#fff;color:var(--text)"><option value="CNY">CNY</option><option value="PHP">PHP</option></select>
+        <input class="sku-goods-input" type="number" step="0.01" placeholder="可不填" style="width:90px">
+        <select class="sku-goods-currency" style="border:1px solid var(--border);border-radius:6px;padding:5px 4px;font-size:12px;background:#fff;color:var(--text)"><option value="CNY">CNY</option><option value="PHP">PHP</option></select>
       </div></td>`;
+    tr.querySelector('td').textContent=sku; // safe: no HTML encoding
+    tr.querySelector('.sku-patch-input').dataset.sku=sku;
+    tr.querySelector('.sku-goods-input').dataset.sku=sku;
+    tr.querySelector('.sku-goods-currency').dataset.sku=sku;
     tbody.appendChild(tr);
   });
   const si=document.getElementById('unmatchedSearchInput');if(si)si.value='';
@@ -1939,13 +1944,36 @@ async function applyUnmatchedPatch(){
   toast('已保存SKU配置，正在重新计算…','success');
 
   // recalc affected orders in-place
-  const avg=calcResult.avgPerDay;
+  // patches keys come from data-sku attribute which may differ from r.sku due to HTML encoding.
+  // Use the modal's unmatchedMap (window._lastUnmatchedMap) as the source of truth for which
+  // SKUs were shown, and match by position/index via a parallel array stored on inputs.
+  // Simpler fix: build a normalized lookup by trimming both sides, and also match by
+  // the actual sku list order from the modal rows.
+  const skuPriceByRow=[];
+  document.querySelectorAll('#unmatchedBody tr').forEach(tr=>{
+    const inp=tr.querySelector('.sku-patch-input');
+    const v=inp?.value.trim();
+    const skuCell=tr.querySelector('td');
+    const skuText=skuCell?.textContent?.trim();
+    if(skuText&&v!==''&&v!=null) skuPriceByRow.push({sku:skuText,price:+v});
+  });
+  // build a lookup: exact match first, then trimmed match
+  const patchBySku=new Map();
+  skuPriceByRow.forEach(({sku,price})=>patchBySku.set(sku,price));
+
   let newFulfill=0;
   calcResult.orderDetails.forEach(r=>{
-    if(r.unmatched&&patches[r.sku]!=null){
-      r.basePrice=patches[r.sku];
-      r.fee=r.basePrice+r.extra;
-      r.unmatched=false;
+    if(r.unmatched){
+      // try exact match, then trimmed match
+      const price=patchBySku.has(r.sku)?patchBySku.get(r.sku)
+        :patchBySku.has(r.sku.trim())?patchBySku.get(r.sku.trim())
+        // fallback: find by normalizing both sides (strip invisible chars)
+        :(()=>{for(const [k,v] of patchBySku){if(k.replace(/\s/g,'')===r.sku.replace(/\s/g,''))return v;}return undefined;})();
+      if(price!=null){
+        r.basePrice=price;
+        r.fee=r.basePrice+r.extra;
+        r.unmatched=false;
+      }
     }
     newFulfill+=r.fee;
   });
