@@ -1,0 +1,2586 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>代发费计算工具</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%23c0392b'/%3E%3Ccircle cx='50' cy='50' r='34' fill='none' stroke='%23f1c40f' stroke-width='5'/%3E%3Ccircle cx='50' cy='50' r='10' fill='%23f1c40f'/%3E%3Crect x='44' y='10' width='12' height='18' rx='3' fill='%23f1c40f'/%3E%3Crect x='44' y='72' width='12' height='18' rx='3' fill='%23f1c40f'/%3E%3Crect x='10' y='44' width='18' height='12' rx='3' fill='%23f1c40f'/%3E%3Crect x='72' y='44' width='18' height='12' rx='3' fill='%23f1c40f'/%3E%3C/svg%3E">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#f5f5f7;--surface:#fff;--surface2:#f9f9fb;--border:#e0e0e5;
+  --border-light:#ebebef;--text:#1d1d1f;--text2:#6e6e73;--text3:#aeaeb2;
+  --accent:#2563eb;--accent-light:#eff6ff;--accent-hover:#1d4ed8;
+  --green:#16a34a;--green-light:#f0fdf4;--red:#dc2626;--red-light:#fef2f2;
+  --gold:#d97706;--gold-light:#fffbeb;--orange:#ea580c;
+  --shadow-sm:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+  --shadow:0 4px 16px rgba(0,0,0,.06),0 2px 6px rgba(0,0,0,.04);
+  --shadow-lg:0 12px 40px rgba(0,0,0,.10),0 4px 12px rgba(0,0,0,.06);
+  --radius:14px;--radius-sm:8px;--radius-lg:20px;
+  --font:-apple-system,'SF Pro Display',BlinkMacSystemFont,'PingFang SC','Helvetica Neue',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
+.nav{position:sticky;top:0;z-index:100;background:rgba(245,245,247,.88);backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);border-bottom:1px solid var(--border-light);
+  padding:0 32px;height:56px;display:flex;align-items:center;justify-content:space-between}
+.nav-brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px}
+.nav-brand .logo{width:28px;height:28px}
+.nav-tabs{display:flex;gap:4px}
+.nav-tab{padding:6px 16px;border-radius:20px;border:none;background:transparent;color:var(--text2);
+  font-size:14px;font-family:var(--font);cursor:pointer;transition:all .2s;font-weight:500}
+.nav-tab:hover{background:var(--border-light);color:var(--text)}
+.nav-tab.active{background:var(--text);color:#fff}
+.container{max-width:1120px;margin:0 auto;padding:32px 24px 80px}
+.page{display:none}.page.active{display:block}
+.section-title{font-size:28px;font-weight:700;letter-spacing:-.4px;margin-bottom:6px}
+.section-sub{color:var(--text2);font-size:15px;margin-bottom:28px}
+.card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border-light);
+  box-shadow:var(--shadow-sm);padding:24px;margin-bottom:16px}
+.card-title{font-size:15px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+label{font-size:13px;color:var(--text2);font-weight:500;display:block;margin-bottom:6px}
+input[type=text],input[type=number],input[type=month],select,textarea{
+  width:100%;padding:10px 14px;border-radius:var(--radius-sm);border:1px solid var(--border);
+  background:var(--surface2);font-size:14px;color:var(--text);font-family:var(--font);
+  transition:border-color .15s,box-shadow .15s;outline:none;appearance:none}
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield}
+input[type=month]{-webkit-appearance:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.12);background:#fff}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236e6e73' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;padding-right:36px}
+.form-row{display:grid;gap:14px;margin-bottom:14px}
+.cols-2{grid-template-columns:1fr 1fr}.cols-3{grid-template-columns:1fr 1fr 1fr}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 20px;border-radius:var(--radius-sm);
+  font-size:14px;font-weight:500;font-family:var(--font);cursor:pointer;transition:all .15s;border:none;white-space:nowrap}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:var(--accent-hover);box-shadow:0 4px 12px rgba(37,99,235,.3)}
+.btn-secondary{background:var(--border-light);color:var(--text)}.btn-secondary:hover{background:var(--border)}
+.btn-danger{background:var(--red-light);color:var(--red)}.btn-danger:hover{background:#fee2e2}
+.btn-success{background:var(--green);color:#fff}.btn-success:hover{background:#15803d}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border)}.btn-ghost:hover{background:var(--surface2)}
+.btn-warn{background:var(--gold-light);color:var(--gold);border:1px solid #fde68a}.btn-warn:hover{background:#fef3c7}
+.btn-sm{padding:6px 12px;font-size:13px;border-radius:6px}
+.btn-icon{padding:7px;border-radius:7px;width:32px;height:32px;justify-content:center}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.client-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-bottom:20px}
+.client-card{background:var(--surface);border:1px solid var(--border-light);border-radius:var(--radius);
+  padding:20px;transition:all .2s;box-shadow:var(--shadow-sm);position:relative}
+.client-card:hover{border-color:var(--accent);box-shadow:var(--shadow);transform:translateY(-1px)}
+.client-card-name{font-size:16px;font-weight:600;margin-bottom:4px;padding-right:72px}
+.client-card-actions{position:absolute;top:14px;right:14px;display:flex;gap:6px}
+.tag{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:500;margin:2px}
+.tag-blue{background:var(--accent-light);color:var(--accent)}
+.tag-green{background:var(--green-light);color:var(--green)}
+.tag-gold{background:var(--gold-light);color:var(--gold)}
+.tag-gray{background:#f3f4f6;color:#374151}
+.tag-red{background:var(--red-light);color:var(--red)}
+.table-wrap{overflow-x:auto;border-radius:var(--radius-sm);border:1px solid var(--border-light)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--surface2);padding:10px 14px;text-align:left;font-weight:600;color:var(--text2);
+  font-size:11px;text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--border-light);white-space:nowrap}
+td{padding:9px 14px;border-bottom:1px solid var(--border-light);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--surface2)}
+tfoot td{background:var(--surface2)!important;font-weight:700}
+tr.row-warn td{background:#fffbeb!important}
+tr.row-error td{background:var(--red-light)!important}
+.inline-input{border:none;background:transparent;font-size:13px;color:var(--text);
+  font-family:var(--font);width:100%;outline:none;min-width:60px}
+.inline-input:focus{background:var(--accent-light);border-radius:4px;padding:2px 6px}
+.upload-zone{border:2px dashed var(--border);border-radius:var(--radius);padding:28px;text-align:center;
+  cursor:pointer;transition:all .2s;background:var(--surface2);position:relative}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:var(--accent-light)}
+.upload-zone.has-file{border-color:var(--green);background:var(--green-light)}
+.upload-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upload-icon{font-size:28px;margin-bottom:6px}
+.upload-label{font-size:14px;font-weight:500}
+.upload-sub{font-size:12px;color:var(--text3);margin-top:4px}
+.upload-filename{font-size:13px;color:var(--green);font-weight:500;margin-top:6px}
+.result-header{background:linear-gradient(135deg,#1d1d1f 0%,#2d2d30 100%);
+  border-radius:var(--radius-lg);padding:28px 32px;margin-bottom:20px;color:#fff}
+.result-client{font-size:13px;color:rgba(255,255,255,.5);margin-bottom:4px}
+.result-period{font-size:15px;color:rgba(255,255,255,.7);margin-bottom:16px}
+.result-total{font-size:42px;font-weight:700;letter-spacing:-1px}
+.result-total span{font-size:22px;font-weight:400;margin-right:4px;opacity:.7}
+.result-breakdown{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px}
+.result-item{background:rgba(255,255,255,.08);border-radius:12px;padding:16px}
+.result-item-label{font-size:12px;color:rgba(255,255,255,.5);margin-bottom:4px}
+.result-item-val{font-size:22px;font-weight:600}
+.detail-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.detail-tab{padding:8px 16px;border-radius:20px;border:1px solid var(--border);background:transparent;
+  font-size:13px;color:var(--text2);cursor:pointer;transition:all .15s;font-family:var(--font);font-weight:500}
+.detail-tab.active{background:var(--text);color:#fff;border-color:var(--text)}
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);
+  z-index:500;display:flex;align-items:center;justify-content:center;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{background:var(--surface);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);
+  width:92%;max-width:840px;max-height:90vh;overflow-y:auto;padding:32px;animation:scaleIn .2s ease}
+.modal-sm{max-width:520px}
+@keyframes scaleIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+.modal-title{font-size:22px;font-weight:700;margin-bottom:6px}
+.modal-sub{color:var(--text2);font-size:14px;margin-bottom:24px}
+.modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:24px;
+  padding-top:20px;border-top:1px solid var(--border-light)}
+.hidden{display:none!important}
+.progress-bar-wrap{height:4px;background:var(--border-light);border-radius:2px;overflow:hidden;margin-top:8px}
+.progress-bar{height:100%;background:var(--accent);border-radius:2px;transition:width .3s;width:0}
+.toast-container{position:fixed;bottom:32px;right:32px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--text);color:#fff;padding:12px 20px;border-radius:12px;font-size:14px;
+  box-shadow:var(--shadow-lg);animation:slideUp .3s ease;display:flex;align-items:center;gap:10px;max-width:340px}
+.toast.success{background:var(--green)}.toast.error{background:var(--red)}.toast.warn{background:var(--gold)}
+@keyframes slideUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.3);
+  border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+hr.div{border:none;border-top:1px solid var(--border-light);margin:20px 0}
+.flex{display:flex}.flex-between{display:flex;justify-content:space-between;align-items:center}
+.gap-8{gap:8px}.gap-12{gap:12px}.mt-8{margin-top:8px}.mt-16{margin-top:16px}
+.mono{font-family:'SF Mono','Fira Code',monospace}
+.text-right{text-align:right}
+.empty-state{text-align:center;padding:60px 20px;color:var(--text2)}
+.empty-state .big{font-size:48px;margin-bottom:12px}
+.info-box{background:var(--accent-light);border-radius:var(--radius-sm);padding:12px 16px;font-size:13px;color:var(--accent);margin-bottom:14px}
+.warn-box{background:var(--gold-light);border-radius:var(--radius-sm);padding:12px 16px;font-size:13px;color:var(--gold);margin-bottom:14px;border:1px solid #fde68a}
+/* history */
+.history-row{background:var(--surface);border:1px solid var(--border-light);border-radius:var(--radius);
+  padding:16px 20px;margin-bottom:10px;display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;
+  align-items:center;gap:16px;transition:box-shadow .2s}
+.history-row:hover{box-shadow:var(--shadow)}
+.history-label{font-size:12px;color:var(--text3);margin-bottom:2px}
+.history-val{font-size:14px;font-weight:600}
+/* unmatched sku table in modal */
+.sku-patch-row td{padding:8px 10px}
+.sku-patch-input{border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:13px;
+  font-family:var(--font);outline:none;width:90px;background:var(--surface2)}
+.sku-patch-input:focus{border-color:var(--accent);background:#fff}
+/* sku matrix col widths */
+#skuMatrix{table-layout:fixed;min-width:100%}
+#skuMatrix th:nth-child(1),#skuMatrix td:nth-child(1){width:150px}
+#skuMatrix th:nth-child(2),#skuMatrix td:nth-child(2){width:130px}
+.price-col{width:100px}
+.del-col{width:44px;text-align:center}
+/* volume accordion */
+.vol-accordion{border:1px solid var(--border-light);border-radius:var(--radius-sm);overflow:hidden;margin-bottom:14px}
+.vol-accordion-hd{display:flex;align-items:center;justify-content:space-between;
+  padding:11px 16px;background:var(--surface2);cursor:pointer;user-select:none;
+  font-size:13px;font-weight:600;transition:background .15s}
+.vol-accordion-hd:hover{background:var(--border-light)}
+.vol-accordion-bd{padding:16px;display:none;border-top:1px solid var(--border-light)}
+.vol-accordion-bd.open{display:block}
+.vol-row{display:grid;grid-template-columns:1fr 80px 80px 80px;gap:8px;align-items:center;
+  padding:7px 0;border-bottom:1px solid var(--border-light)}
+.vol-row:last-child{border-bottom:none}
+.vol-sku-label{font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vol-sku-name{font-size:11px;color:var(--text3);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vol-inp{border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-size:13px;
+  font-family:var(--font);outline:none;width:100%;background:var(--surface2);text-align:center}
+.vol-inp:focus{border-color:var(--accent);background:#fff}
+/* recharge modal */
+.recharge-row{display:grid;grid-template-columns:150px 1fr auto;gap:10px;align-items:center;
+  padding:8px 0;border-bottom:1px solid var(--border-light)}
+.recharge-row:last-child{border-bottom:none}
+.recharge-date{font-size:13px;color:var(--text2)}
+.recharge-amt{font-size:14px;font-weight:600;color:var(--green)}
+/* client card recharge badge */
+.balance-pos{color:var(--green)}.balance-neg{color:var(--red)}
+/* 账单图片样式 */
+.bill-img-wrap{background:#fff;padding:32px;font-family:'PingFang SC','Microsoft YaHei',sans-serif;color:#1a1a1a;width:480px;box-sizing:border-box}
+.bill-img-header{text-align:center;margin-bottom:24px;padding-bottom:20px;border-bottom:2px solid #1a1a1a}
+.bill-img-company{font-size:18px;font-weight:700;color:#1a1a1a;margin-bottom:4px}
+.bill-img-title{font-size:13px;color:#666;letter-spacing:2px}
+.bill-img-meta{margin-bottom:20px;padding:14px;background:#f7f7f7;border-radius:8px;font-size:13px;line-height:2}
+.bill-img-meta span{color:#666}
+.bill-img-table{width:100%;border-collapse:collapse;margin-bottom:20px}
+.bill-img-table td{padding:10px 0;font-size:14px;border-bottom:1px solid #f0f0f0}
+.bill-img-table td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.bill-img-table .total-row td{font-size:18px;font-weight:700;border-bottom:none;padding-top:14px;color:#1a6ef5}
+.bill-img-section{margin-bottom:16px;padding:14px;background:#f7f7f7;border-radius:8px}
+.bill-img-section-title{font-size:11px;color:#999;font-weight:600;margin-bottom:10px;letter-spacing:1px}
+.bill-img-row{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;color:#333}
+.bill-img-row.highlight{color:#e53e3e;font-weight:700;font-size:15px}
+.bill-img-row.balance{color:#1a1a1a;font-weight:600}
+.bill-img-bank{margin-top:16px;padding:14px;border:1px solid #e8e8e8;border-radius:8px;font-size:13px;line-height:2}
+.bill-img-bank-title{font-weight:700;margin-bottom:6px;font-size:13px}
+.bill-img-bank span{color:#666}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-brand">
+    <!-- 财源滚滚铜钱 SVG favicon inline logo -->
+    <svg class="logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="50" cy="50" r="48" fill="#c0392b"/>
+      <circle cx="50" cy="50" r="34" fill="none" stroke="#f1c40f" stroke-width="5"/>
+      <circle cx="50" cy="50" r="10" fill="#f1c40f"/>
+      <rect x="44" y="10" width="12" height="18" rx="3" fill="#f1c40f"/>
+      <rect x="44" y="72" width="12" height="18" rx="3" fill="#f1c40f"/>
+      <rect x="10" y="44" width="18" height="12" rx="3" fill="#f1c40f"/>
+      <rect x="72" y="44" width="18" height="12" rx="3" fill="#f1c40f"/>
+    </svg>
+    代发费计算工具
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchPage('clients',this)">客户管理</button>
+    <button class="nav-tab" onclick="switchPage('calculate',this)">月度结算</button>
+    <button class="nav-tab" onclick="switchPage('history',this)">历史记录</button>
+  </div>
+</nav>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ══ PAGE: CLIENTS ══ -->
+<div class="page active" id="page-clients">
+<div class="container">
+  <div class="flex-between" style="margin-bottom:16px">
+    <div><div class="section-title">客户管理</div><div class="section-sub">配置每个客户的收费规则，数据永久保存在本地浏览器</div></div>
+    <button class="btn btn-primary" onclick="openClientModal()">
+      <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M6.5 1v11M1 6.5h11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>新建客户
+    </button>
+  </div>
+  <div id="clientSummaryBar" style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap"></div>
+  <div class="client-grid" id="clientGrid"></div>
+  <div class="empty-state hidden" id="clientEmpty"><div class="big">📋</div><p>还没有客户，点击「新建客户」开始配置</p></div>
+</div>
+</div>
+
+<!-- ══ PAGE: CALCULATE ══ -->
+<div class="page" id="page-calculate">
+<div class="container">
+  <div class="section-title">月度结算</div>
+  <div class="section-sub">选择客户和结算月份，上传原始文件，自动计算并导出报表</div>
+  <div class="card">
+    <div class="card-title">① 选择客户 &amp; 结算月份</div>
+    <div class="form-row cols-2">
+      <div><label>客户</label><select id="calcClient"><option value="">— 请选择客户 —</option></select></div>
+      <div><label>结算月份</label><input type="month" id="calcMonth" style="padding:10px 14px"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">② 上传文件</div>
+    <div class="form-row cols-3">
+      <div>
+        <label style="margin-bottom:8px">📦 订单文件 <span style="color:var(--red)">*</span></label>
+        <div class="upload-zone" id="zone-order"><input type="file" accept=".xlsx,.xls" onchange="handleFile(this,'order')">
+          <div class="upload-icon">📊</div><div class="upload-label">TaskOrder 文件</div>
+          <div class="upload-sub">.xlsx / .xls，支持10万+行</div><div class="upload-filename" id="fn-order"></div></div>
+      </div>
+      <div>
+        <label style="margin-bottom:8px">↩️ 退货文件 <span style="color:var(--text3)">(选填)</span></label>
+        <div class="upload-zone" id="zone-return"><input type="file" accept=".xlsx,.xls" onchange="handleFile(this,'return')">
+          <div class="upload-icon">📋</div><div class="upload-label">ReturnOrder 文件</div>
+          <div class="upload-sub">.xlsx / .xls</div><div class="upload-filename" id="fn-return"></div></div>
+      </div>
+      <div>
+        <label style="margin-bottom:8px">🏭 库龄文件 <span style="color:var(--text3)">(选填，与仓储账单二选一)</span></label>
+        <div class="upload-zone" id="zone-stock"><input type="file" accept=".xlsx,.xls" onchange="handleFile(this,'stock')">
+          <div class="upload-icon">📦</div><div class="upload-label">StockAge 文件</div>
+          <div class="upload-sub">.xlsx / .xls</div><div class="upload-filename" id="fn-stock"></div></div>
+      </div>
+      <div>
+        <label style="margin-bottom:8px">🧾 仓储账单 <span style="color:var(--text3)">(选填，马帮StorageBill)</span></label>
+        <div class="upload-zone" id="zone-storagebill"><input type="file" accept=".xlsx,.xls" onchange="handleFile(this,'storagebill')">
+          <div class="upload-icon">🗂️</div><div class="upload-label">StorageBill 文件</div>
+          <div class="upload-sub">.xlsx / .xls · 优先于库龄文件</div><div class="upload-filename" id="fn-storagebill"></div></div>
+      </div>
+    </div>
+  </div>
+  <div style="text-align:center;margin-bottom:28px">
+    <button class="btn btn-primary" style="padding:14px 48px;font-size:15px;border-radius:12px" onclick="runCalc()" id="calcBtn">开始计算</button>
+    <div id="calcProgress" class="hidden" style="max-width:400px;margin:12px auto 0">
+      <div style="font-size:13px;color:var(--text2)" id="calcProgressText">处理中…</div>
+      <div class="progress-bar-wrap"><div class="progress-bar" id="calcProgressBar"></div></div>
+    </div>
+  </div>
+  <div id="resultSection" class="hidden">
+    <div class="result-header" id="resultHeader"></div>
+    <div class="flex-between" style="margin-bottom:16px;flex-wrap:wrap;gap:12px">
+      <div class="detail-tabs" id="detailTabs"></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-warn" onclick="openAdjustModal()">✏️ 手动调整</button>
+        <button class="btn btn-secondary" onclick="generateBillImage('result')">🖼️ 生成图片</button>
+        <button class="btn btn-success" onclick="exportExcel()">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1v8M3 6l4 4 4-4M2 11h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>导出 Excel
+        </button>
+      </div>
+    </div>
+    <div class="card" id="detailContent"></div>
+  </div>
+</div>
+</div>
+
+<!-- ══ PAGE: HISTORY ══ -->
+<div class="page" id="page-history">
+<div class="container">
+  <div class="flex-between" style="margin-bottom:20px">
+    <div><div class="section-title">历史记录</div><div class="section-sub">45天内保留完整明细，超出后仅保留汇总数据</div></div>
+    <button class="btn btn-danger btn-sm" onclick="clearAllHistory()">清空所有记录</button>
+  </div>
+  <div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap">
+    <select id="historyFilterClient" onchange="renderHistory()" style="padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font);background:var(--surface2);color:var(--text);outline:none;min-width:140px">
+      <option value="">全部客户</option>
+    </select>
+    <input type="month" id="historyFilterMonth" onchange="renderHistory()" style="padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:var(--font);background:var(--surface2);color:var(--text);outline:none">
+    <button class="btn btn-ghost btn-sm" onclick="document.getElementById('historyFilterClient').value='';document.getElementById('historyFilterMonth').value='';renderHistory()">重置筛选</button>
+  </div>
+  <div id="historyList"></div>
+  <div class="empty-state hidden" id="historyEmpty"><div class="big">🗂️</div><p>暂无历史记录，计算完成后会自动保存</p></div>
+</div>
+</div>
+
+<!-- ══ MODAL: BILL IMAGE ══ -->
+<div class="modal-backdrop hidden" id="billImageModal" style="z-index:900">
+<div class="modal modal-sm" style="max-width:480px">
+  <div class="modal-title">🖼️ 账单图片</div>
+  <div class="modal-sub">长按图片保存，或点击下方按钮下载</div>
+  <!-- 画布 -->
+  <div id="billImageCanvas" style="position:absolute;left:-9999px;top:-9999px"><canvas id="billCanvas"></canvas></div>
+  <!-- 预览 -->
+  <div style="text-align:center;margin:16px 0;max-height:60vh;overflow-y:auto">
+    <img id="billImagePreview" style="width:100%;border-radius:8px;border:1px solid var(--border-light)">
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" onclick="closeModal('billImageModal')">关闭</button>
+    <button class="btn btn-primary" onclick="copyBillImage()">📋 复制图片</button>
+  </div>
+</div>
+</div>
+
+<!-- ══ MODAL: HISTORY EDIT ══ -->
+<div class="modal-backdrop hidden" id="historyEditModal">
+<div class="modal modal-sm">
+  <div class="modal-title">✏️ 编辑历史账单</div>
+  <div class="modal-sub" id="historyEditSub"></div>
+  <div class="form-row" style="margin-bottom:8px">
+    <div><label>代发费用</label><input type="number" id="he-fulfill" step="0.01"></div>
+  </div>
+  <div class="form-row" style="margin-bottom:8px">
+    <div><label>退货处理费</label><input type="number" id="he-return" step="0.01"></div>
+  </div>
+  <div class="form-row" style="margin-bottom:8px">
+    <div><label>仓储费</label><input type="number" id="he-storage" step="0.01"></div>
+  </div>
+  <div class="form-row" style="margin-bottom:16px">
+    <div><label>备注（可选）</label><input type="text" id="he-note" placeholder="说明修改原因"></div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" onclick="closeModal('historyEditModal')">取消</button>
+    <button class="btn btn-primary" onclick="saveHistoryEdit()">保存修改</button>
+  </div>
+</div>
+</div>
+
+<!-- ══ MODAL: CLIENT EDITOR ══ -->
+<div class="modal-backdrop hidden" id="clientModal">
+<div class="modal">
+  <div class="modal-title" id="modalTitle">新建客户</div>
+  <div class="modal-sub">配置该客户的所有收费规则</div>
+  <div class="form-row"><div><label>客户名称 *</label><input type="text" id="f-name" placeholder="例：瑞亚非拉商贸"></div></div>
+  <hr class="div">
+  <!-- 定价模式 -->
+  <div class="card-title">💡 定价模式</div>
+  <div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap" id="pricingModeWrap">
+    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:10px 16px;border:1px solid var(--border);border-radius:var(--radius-sm);transition:all .15s;font-size:14px;color:var(--text);font-weight:400" id="modeLabel-sku">
+      <input type="radio" name="pricingMode" value="sku" onchange="onPricingModeChange()" style="width:auto;margin:0"> 按SKU单价
+      <span style="font-size:12px;color:var(--text3)">每个SKU配各档价格</span>
+    </label>
+    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:10px 16px;border:1px solid var(--border);border-radius:var(--radius-sm);transition:all .15s;font-size:14px;color:var(--text);font-weight:400" id="modeLabel-vol">
+      <input type="radio" name="pricingMode" value="vol" onchange="onPricingModeChange()" style="width:auto;margin:0"> 按体积分组
+      <span style="font-size:12px;color:var(--text3)">按SKU体积大小分段收费</span>
+    </label>
+  </div>
+
+  <!-- 模式A：阶梯区间（仅 sku 模式显示） -->
+  <div id="section-tier">
+    <div class="card-title">📊 单量阶梯区间<span style="font-size:12px;color:var(--text2);font-weight:400">（日均单量分界点，可选）</span></div>
+    <div class="info-box">定义阶梯分界值，例如1000、2000、3000，工具自动生成对应价格列。若无阶梯不填即可。</div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px" id="tierBoundaryWrap"></div>
+    <div style="display:flex;gap:8px;margin-bottom:20px;align-items:center">
+      <input type="number" id="newBoundary" placeholder="输入分界值 (例:1000)" style="max-width:200px" onkeydown="if(event.key==='Enter')addBoundary()">
+      <button class="btn btn-secondary btn-sm" onclick="addBoundary()">+ 添加</button>
+    </div>
+  </div>
+
+  <!-- 模式B：体积分组规则（仅 vol 模式显示） -->
+  <div id="section-volpricing" class="hidden">
+    <div class="card-title">📐 体积分组定价规则</div>
+    <div class="info-box">按每件SKU体积（m³）分段，从小到大配置。计算时取该SKU的体积匹配对应价格。</div>
+    <div style="display:grid;grid-template-columns:120px 120px 1fr auto;gap:8px;margin-bottom:6px;padding:0 2px">
+      <span style="font-size:11px;color:var(--text3);font-weight:600">体积下限(m³,含)</span>
+      <span style="font-size:11px;color:var(--text3);font-weight:600">体积上限(m³,不含,空=无限)</span>
+      <span style="font-size:11px;color:var(--text3);font-weight:600" id="vol-price-label">单价(元/单)</span>
+      <span></span>
+    </div>
+    <div id="volPricingRows"></div>
+    <button class="btn btn-secondary btn-sm mt-8" onclick="addVolPricingRow()">+ 添加体积段</button>
+    <div style="font-size:12px;color:var(--text3);margin-top:8px;margin-bottom:20px">示例：0 ~ 0.02 收 2.5 元；0.02 ~ (无上限) 收 4 元</div>
+  </div>
+
+  <!-- 默认代发费（仅 sku 模式显示） -->
+  <div id="section-defaultprice">
+    <div class="card-title">🔖 其他SKU默认代发费<span style="font-size:12px;color:var(--text2);font-weight:400">（未匹配任何前缀或精确SKU的订单，自动套用此价格；留空则报未匹配）</span></div>
+    <div id="defaultPriceInputs" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px"></div>
+  </div>
+
+  <!-- SKU前缀规则（仅sku模式显示） -->
+  <div id="section-prefix-rules">
+    <div class="card-title">🏷️ SKU前缀定价<span style="font-size:12px;color:var(--text2);font-weight:400">（以指定前缀开头的SKU自动套用对应单价，无需逐个录入）</span></div>
+    <div class="info-box" style="margin-bottom:10px">例：前缀「NR」→ 单价18₱，则所有NR开头的SKU自动按18₱计算，精确录入的SKU优先，其余按默认价兜底。</div>
+    <div id="prefixRuleRows"></div>
+    <button class="btn btn-ghost btn-sm" onclick="addPrefixRuleRow()" style="margin-bottom:16px">+ 添加前缀规则</button>
+  </div>
+
+  <!-- SKU 列表（所有模式均显示，但表头不同） -->
+  <div class="flex-between" style="margin-bottom:10px">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="card-title" style="margin:0">📦 SKU 列表</div>
+      <input id="skuSearchInput" type="text" placeholder="搜索SKU…" oninput="filterSkuRows(this.value)" style="height:30px;padding:0 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;width:160px;background:var(--surface);color:var(--text)">
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-ghost btn-sm" onclick="exportCurrentSkus()">⬇ 导出当前配置</button>
+      <div style="position:relative">
+        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('skuUploadInput').click()">⬆ 导入/更新</button>
+        <input type="file" id="skuUploadInput" accept=".xlsx,.xls" style="display:none" onchange="importSkuFile(this)">
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="addSkuRow()">+ 手动添加</button>
+    </div>
+  </div>
+  <div style="font-size:12px;color:var(--text3);margin-bottom:10px" id="skuTableHint">「导出当前配置」可在Excel中批量修改后再导入覆盖；导入时已有SKU直接覆盖。</div>
+  <div class="table-wrap" style="margin-bottom:12px"><table id="skuMatrix"><thead id="skuMatrixHead"></thead><tbody id="skuMatrixBody"></tbody></table></div>
+  <!-- 体积折叠区 -->
+  <div class="vol-accordion" id="volAccordion">
+    <div class="vol-accordion-hd" onclick="toggleVolAccordion()">
+      <span>📐 SKU 体积配置（仓储费计算用）</span>
+      <span id="volAccordionArrow" style="transition:transform .2s;font-size:12px;color:var(--text3)">▼ 展开</span>
+    </div>
+    <div class="vol-accordion-bd" id="volAccordionBody">
+      <div style="font-size:12px;color:var(--text3);margin-bottom:12px">长×宽×高（cm），工具自动换算为 m³ 用于计算仓储费。不需要仓储费可不填。</div>
+      <div style="display:grid;grid-template-columns:1fr 80px 80px 80px;gap:8px;margin-bottom:6px;padding:0 2px">
+        <span style="font-size:11px;color:var(--text3);font-weight:600">SKU / 名称</span>
+        <span style="font-size:11px;color:var(--text3);font-weight:600;text-align:center">长(cm)</span>
+        <span style="font-size:11px;color:var(--text3);font-weight:600;text-align:center">宽(cm)</span>
+        <span style="font-size:11px;color:var(--text3);font-weight:600;text-align:center">高(cm)</span>
+      </div>
+      <div id="volBody"></div>
+    </div>
+  </div>
+  <hr class="div">
+  <div class="card-title">➕ 叠加件数加价规则</div>
+  <div class="info-box" style="margin-bottom:10px">可按SKU前缀配置不同叠加规则。前缀留空=默认规则（兜底）；最长前缀优先匹配。</div>
+  <div id="extraRuleRows"></div>
+  <button class="btn btn-ghost btn-sm" onclick="addExtraRuleRow()" style="margin-bottom:16px">+ 添加叠加规则</button>
+  <hr class="div">
+  <div class="card-title">↩️ 退货处理费</div>
+  <div class="form-row cols-2"><div><label id="label-returnFee">每单退货处理费 (元)</label><input type="number" id="f-returnFee" placeholder="例：5" step="0.01"></div></div>
+  <hr class="div">
+  <div class="card-title">🏭 仓储费规则</div>
+  <div style="display:flex;gap:16px;margin-bottom:14px;flex-wrap:wrap">
+    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:var(--text);font-weight:400">
+      <input type="radio" name="storageMode" value="volume" onchange="onStorageModeChange()" style="width:auto;margin:0"> 按体积计算（单一费率）
+    </label>
+    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:var(--text);font-weight:400">
+      <input type="radio" name="storageMode" value="tiered" onchange="onStorageModeChange()" style="width:auto;margin:0"> 阶梯费率（越久越贵）
+    </label>
+    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:var(--text);font-weight:400">
+      <input type="radio" name="storageMode" value="fixed" onchange="onStorageModeChange()" style="width:auto;margin:0"> 固定月租
+    </label>
+    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:var(--text);font-weight:400">
+      <input type="radio" name="storageMode" value="none" onchange="onStorageModeChange()" style="width:auto;margin:0"> 不收仓储费
+    </label>
+  </div>
+  <div id="storage-volume-section">
+    <div class="form-row cols-2">
+      <div><label>免费寄存天数</label><input type="number" id="f-freeDays" placeholder="例：30" min="0"></div>
+      <div><label id="label-storageRate">超出后费率 (元/m³/天)</label><input type="number" id="f-storageRate" placeholder="例：0.5" step="0.001"></div>
+    </div>
+    <div style="font-size:12px;color:var(--text3)">SKU体积在上方SKU表中配置（长×宽×高 cm），工具自动换算为 m³</div>
+  </div>
+  <div id="storage-tiered-section" class="hidden">
+    <div class="info-box" style="margin-bottom:12px">对应马帮库龄文件的六个区间，留空 = 该区间免费。SKU体积在上方SKU列表里配置（长×宽×高）。</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:8px">
+      <div><label style="font-size:12px;color:var(--text2)">0-30天 (元/m³/天)</label><input type="number" id="f-tier1" step="0.001" placeholder="留空=免费" style="padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;width:100%;font-family:var(--font);background:var(--surface2);box-sizing:border-box"></div>
+      <div><label style="font-size:12px;color:var(--text2)">31-60天 (元/m³/天)</label><input type="number" id="f-tier2" step="0.001" placeholder="留空=免费" style="padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;width:100%;font-family:var(--font);background:var(--surface2);box-sizing:border-box"></div>
+      <div><label style="font-size:12px;color:var(--text2)">61-120天 (元/m³/天)</label><input type="number" id="f-tier3" step="0.001" placeholder="留空=免费" style="padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;width:100%;font-family:var(--font);background:var(--surface2);box-sizing:border-box"></div>
+      <div><label style="font-size:12px;color:var(--text2)">121-180天 (元/m³/天)</label><input type="number" id="f-tier4" step="0.001" placeholder="留空=免费" style="padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;width:100%;font-family:var(--font);background:var(--surface2);box-sizing:border-box"></div>
+      <div><label style="font-size:12px;color:var(--text2)">181-365天 (元/m³/天)</label><input type="number" id="f-tier5" step="0.001" placeholder="留空=免费" style="padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;width:100%;font-family:var(--font);background:var(--surface2);box-sizing:border-box"></div>
+      <div><label style="font-size:12px;color:var(--text2)">365天以上 (元/m³/天)</label><input type="number" id="f-tier6" step="0.001" placeholder="留空=免费" style="padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;width:100%;font-family:var(--font);background:var(--surface2);box-sizing:border-box"></div>
+    </div>
+  </div>
+  <div id="storage-fixed-section" class="hidden">
+    <div class="form-row cols-2">
+      <div><label id="label-storageFixed">每月固定仓储费 (元)</label><input type="number" id="f-storageFixed" placeholder="例：200" step="0.01"></div>
+    </div>
+  </div>
+  <hr class="div">
+  <div class="card-title">📦 货物结算</div>
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:10px 16px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px;color:var(--text);font-weight:400" id="goodsSettleLabel">
+      <input type="checkbox" id="f-goodsSettle" onchange="onGoodsSettleChange()" style="width:auto;margin:0"> 启用货物结算（我方垫付货物成本）
+    </label>
+  </div>
+  <div id="goods-settle-hint" class="hidden" style="font-size:12px;color:var(--text3);margin-bottom:8px">开启后，SKU表显示「货物单价」列。计算：(发出数量 - 退货数量) × 货物单价 = 货物费用</div>
+  <hr class="div">
+  <div class="card-title">💱 收费币种</div>
+  <div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap">
+    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:10px 16px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px" id="currencyLabel-CNY">
+      <input type="radio" name="billingCurrency" value="CNY" style="width:auto;margin:0" onchange="onBillingCurrencyChange()"> 人民币（CNY）<span style="font-size:12px;color:var(--text3)">代发/退货/仓储均按元计</span>
+    </label>
+    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:10px 16px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px" id="currencyLabel-PHP">
+      <input type="radio" name="billingCurrency" value="PHP" style="width:auto;margin:0" onchange="onBillingCurrencyChange()"> 菲律宾比索（PHP）<span style="font-size:12px;color:var(--text3)">代发/退货/仓储均按比索计</span>
+    </label>
+  </div>
+  <hr class="div">
+  <div class="card-title">🏦 收款账户</div>
+  <div class="form-row cols-2">
+    <div>
+      <label>该客户打款到</label>
+      <select id="f-bankAccount">
+        <option value="ccb">中国民生银行（王吾超）</option>
+        <option value="cib">兴业银行（泉州市宏程时创）</option>
+      </select>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" onclick="closeModal('clientModal')">取消</button>
+    <button class="btn btn-primary" onclick="saveClient()">保存客户</button>
+  </div>
+</div>
+</div>
+
+<!-- ══ MODAL: UNMATCHED SKU ══ -->
+<div class="modal-backdrop hidden" id="unmatchedModal">
+<div class="modal modal-sm">
+  <div class="modal-title">⚠️ 发现未匹配的 SKU</div>
+  <div class="modal-sub">以下SKU在客户配置中不存在，对应订单已按 ¥0 计算。请补录价格后重新计算，补录内容会自动保存到客户配置。</div>
+  <div id="unmatchedDefaultHint" style="display:none;margin-bottom:10px;padding:10px 14px;background:var(--accent-light);border-radius:var(--radius-sm);border:1px solid var(--accent);font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:10px">
+    <span id="unmatchedDefaultText"></span>
+    <button class="btn btn-primary btn-sm" onclick="fillDefaultPrice()">一键填入默认价</button>
+  </div>
+  <div style="display:flex;gap:8px;margin-bottom:12px">
+    <button class="btn btn-ghost btn-sm" onclick="copyUnmatchedSkus()">📋 一键复制所有SKU</button>
+    <button class="btn btn-ghost btn-sm" onclick="batchFillUnmatched()">✏️ 批量填充单价</button>
+  </div>
+  <div class="warn-box" id="unmatchedSummary"></div>
+  <div class="table-wrap">
+    <table><thead><tr><th>库存SKU</th><th>涉及订单数</th><th>补录代发费 (元) *</th><th>货物单价 (可选)</th></tr></thead>
+    <tbody id="unmatchedBody"></tbody></table>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" onclick="closeModal('unmatchedModal')">忽略，继续查看</button>
+    <button class="btn btn-primary" onclick="applyUnmatchedPatch()">保存并重新计算</button>
+  </div>
+</div>
+</div>
+
+<!-- ══ MODAL: OVERWRITE CONFIRM ══ -->
+<div class="modal-backdrop hidden" id="overwriteModal">
+<div class="modal modal-sm">
+  <div class="modal-title">📋 已有同月账单</div>
+  <div class="modal-sub" id="overwriteModalSub"></div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" onclick="closeModal('overwriteModal')">取消</button>
+    <button class="btn btn-danger" onclick="confirmOverwrite()">覆盖旧记录</button>
+  </div>
+</div>
+</div>
+
+<!-- ══ MODAL: RECHARGE ══ -->
+<div class="modal-backdrop hidden" id="rechargeModal">
+<div class="modal modal-sm">
+  <div class="modal-title">💳 充值记录</div>
+  <div class="modal-sub" id="rechargeModalSub">管理客户预充值记录，数据永久保存</div>
+  <!-- 余额概览 -->
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:20px" id="rechargeStats"></div>
+  <!-- 添加新充值 -->
+  <div style="display:flex;gap:8px;margin-bottom:16px;align-items:flex-end">
+    <div style="flex:1"><label>日期</label><input type="date" id="rechargeDate" style="padding:9px 12px"></div>
+    <div style="flex:1"><label id="rechargeAmtLabel">充值金额（负数=退款）</label><input type="number" id="rechargeAmt" step="0.01" placeholder="正数充值 / 负数退款"></div>
+    <button class="btn btn-success" onclick="addRecharge()">+ 添加</button>
+  </div>
+  <!-- 充值记录列表 -->
+  <div style="max-height:320px;overflow-y:auto;border:1px solid var(--border-light);border-radius:var(--radius-sm)">
+    <div id="rechargeList" style="padding:4px 0"></div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-primary" onclick="closeModal('rechargeModal')">完成</button>
+  </div>
+</div>
+</div>
+
+<!-- ══ MODAL: ADJUST ══ -->
+<div class="modal-backdrop hidden" id="adjustModal">
+<div class="modal modal-sm">
+  <div class="modal-title">✏️ 手动调整费用</div>
+  <div class="modal-sub">覆盖本次计算的费用金额，只影响当次导出，不修改客户配置。留空表示不调整。</div>
+  <div id="adjustFields"></div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" onclick="closeModal('adjustModal')">取消</button>
+    <button class="btn btn-primary" onclick="applyAdjust()">应用调整</button>
+  </div>
+</div>
+</div>
+
+<!-- ══ MODAL: HISTORY DETAIL ══ -->
+<div class="modal-backdrop hidden" id="historyDetailModal">
+<div class="modal">
+  <div class="modal-title" id="hdTitle"></div>
+  <div class="modal-sub" id="hdSub"></div>
+  <div class="detail-tabs" id="hdTabs" style="margin-bottom:16px"></div>
+  <div id="hdContent"></div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" onclick="closeModal('historyDetailModal')">关闭</button>
+    <button class="btn btn-secondary" onclick="generateBillImage('history')">🖼️ 生成图片</button>
+    <button class="btn btn-warn" id="hdEditBtn">✏️ 编辑账单</button>
+    <button class="btn btn-success" id="hdExportBtn">导出 Excel</button>
+  </div>
+</div>
+</div>
+
+<script>
+// ══════════════════════════════════════
+//  GLOBALS
+// ══════════════════════════════════════
+let clients = JSON.parse(localStorage.getItem('fc_clients2')||'[]');
+let editingId = null;
+let tierBoundaries = [];
+let uploadedFiles = {order:null,return:null,stock:null,storagebill:null};
+let calcResult = null;
+let pendingOverwriteResolve = null;
+let currentHistoryRecord = null;
+
+// ══════════════════════════════════════
+//  INDEXEDDB
+// ══════════════════════════════════════
+const DB_NAME = 'FulfillCalc', DB_VER = 1, STORE = 'bills';
+let db = null;
+
+function openDB(){
+  return new Promise((res,rej)=>{
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = e=>{
+      const d = e.target.result;
+      if(!d.objectStoreNames.contains(STORE)){
+        const s = d.createObjectStore(STORE,{keyPath:'key'});
+        s.createIndex('savedAt','savedAt');
+      }
+    };
+    req.onsuccess = e=>{db=e.target.result;res(db)};
+    req.onerror = e=>rej(e.target.error);
+  });
+}
+
+function dbGet(key){return new Promise((res,rej)=>{const t=db.transaction(STORE,'readonly');const r=t.objectStore(STORE).get(key);r.onsuccess=()=>res(r.result);r.onerror=e=>rej(e.target.error)})}
+function dbPut(obj){return new Promise((res,rej)=>{const t=db.transaction(STORE,'readwrite');const r=t.objectStore(STORE).put(obj);r.onsuccess=()=>res();r.onerror=e=>rej(e.target.error)})}
+function dbDelete(key){return new Promise((res,rej)=>{const t=db.transaction(STORE,'readwrite');const r=t.objectStore(STORE).delete(key);r.onsuccess=()=>res();r.onerror=e=>rej(e.target.error)})}
+function dbGetAll(){return new Promise((res,rej)=>{const t=db.transaction(STORE,'readonly');const r=t.objectStore(STORE).getAll();r.onsuccess=()=>res(r.result);r.onerror=e=>rej(e.target.error)})}
+
+async function autoClean45Days(){
+  const all = await dbGetAll();
+  const cutoff = Date.now() - 45*24*3600*1000;
+  for(const rec of all){
+    if(rec.savedAt < cutoff && rec.hasDetail){
+      rec.orderDetails = null;
+      rec.returnDetails = null;
+      rec.storageDetails = null;
+      rec.hasDetail = false;
+      await dbPut(rec);
+    }
+  }
+}
+
+function billKey(clientId, monthVal){ return `${clientId}_${monthVal}`; }
+
+async function saveBill(result){
+  const key = billKey(result.client.id, result.monthVal);
+  const rec = {
+    key,
+    clientId: result.client.id,
+    clientName: result.client.name,
+    monthVal: result.monthVal,
+    savedAt: Date.now(),
+    hasDetail: true,
+    totalOrders: result.totalOrders,
+    avgPerDay: result.avgPerDay,
+    fulfillTotal: result.fulfillTotal,
+    returnTotal: result.returnTotal,
+    storageTotal: result.storageTotal,
+    storageBillMode: !!uploadedFiles.storagebill,
+    grandTotal: result.grandTotal,
+    phpTotal: result.phpTotal||0,
+    goodsTotal: result.goodsTotal||0,
+    goodsTotalByCurrency: result.goodsTotalByCurrency||{},
+    goodsDetails: result.goodsDetails||[],
+    orderDetails: result.orderDetails,
+    returnDetails: result.returnDetails,
+    storageDetails: result.storageDetails,
+    clientSnapshot: result.client,
+  };
+  await dbPut(rec);
+}
+
+// ══════════════════════════════════════
+//  NAV
+// ══════════════════════════════════════
+function switchPage(p, btn){
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el=>el.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  btn.classList.add('active');
+  if(p==='calculate') refreshClientSelect();
+  if(p==='history') renderHistory();
+}
+
+// ══════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════
+function toast(msg,type=''){
+  const c=document.getElementById('toastContainer');
+  const el=document.createElement('div');
+  el.className='toast '+type;
+  el.innerHTML=`<span>${type==='success'?'✓':type==='error'?'✕':'ℹ'}</span><span>${msg}</span>`;
+  c.appendChild(el);
+  setTimeout(()=>el.remove(),3500);
+}
+
+// ══════════════════════════════════════
+//  MODAL
+// ══════════════════════════════════════
+function closeModal(id){document.getElementById(id).classList.add('hidden')}
+
+// ══════════════════════════════════════
+//  CLIENT LIST
+// ══════════════════════════════════════
+function saveClients(){localStorage.setItem('fc_clients2',JSON.stringify(clients))}
+
+// 银行账户常量
+const BANK_ACCOUNTS = {
+  ccb: {name:'汇款账户', bank:'中国民生银行', holder:'王吾超', account:'6216912309591231'},
+  cib: {name:'汇款账户', bank:'兴业银行石狮东港支行', holder:'泉州市宏程时创网络科技有限责任公司', account:'158670100100143239'},
+};
+
+// 从IndexedDB取该客户所有历史账单合计（用于余额计算）
+let billedCache={}; // clientId -> [{monthVal, grandTotal}]
+async function refreshBilledCache(){
+  const all=await dbGetAll();
+  billedCache={};
+  all.forEach(rec=>{
+    if(!billedCache[rec.clientId]) billedCache[rec.clientId]=[];
+    billedCache[rec.clientId].push({monthVal:rec.monthVal, grandTotal:rec.grandTotal||0});
+  });
+}
+// 累计账单，可排除某个月（用于计算"出本月账单前的历史欠款"）
+function getClientTotalBilled(cid, excludeMonth){
+  const recs=billedCache[cid]||[];
+  return recs.filter(r=>!excludeMonth||r.monthVal!==excludeMonth).reduce((s,r)=>s+r.grandTotal,0);
+}
+
+// ── RECHARGE MODAL ──
+let rechargeClientId=null;
+
+function openRechargeModal(cid){
+  rechargeClientId=cid;
+  const c=clients.find(x=>x.id===cid);if(!c)return;
+  document.getElementById('rechargeModalSub').textContent=`${c.name} — 预充值记录`;
+  const rSym=(c.billingCurrency||'CNY')==='PHP'?'₱':'¥';
+  document.getElementById('rechargeAmtLabel').textContent=`充值金额 (${rSym})`;
+  document.getElementById('rechargeDate').value=new Date().toISOString().slice(0,10);
+  document.getElementById('rechargeAmt').value='';
+  renderRechargeList(c);
+  document.getElementById('rechargeModal').classList.remove('hidden');
+}
+
+function renderRechargeList(c){
+  const sym=(c.billingCurrency||'CNY')==='PHP'?'₱':'¥';
+  const recharges=[...(c.recharges||[])].sort((a,b)=>a.date.localeCompare(b.date));
+  const totalR=recharges.reduce((s,r)=>s+r.amt,0);
+  const totalB=getClientTotalBilled(c.id);
+  const bal=totalR-totalB;
+  const balClass=bal>=0?'color:var(--green)':'color:var(--red)';
+  document.getElementById('rechargeStats').innerHTML=`
+    <div style="background:var(--green-light);border-radius:var(--radius-sm);padding:12px;text-align:center">
+      <div style="font-size:11px;color:var(--text2);margin-bottom:4px">累计充值</div>
+      <div style="font-size:18px;font-weight:700;color:var(--green)">${sym}${fmt(totalR)}</div>
+    </div>
+    <div style="background:var(--red-light);border-radius:var(--radius-sm);padding:12px;text-align:center">
+      <div style="font-size:11px;color:var(--text2);margin-bottom:4px">累计账单</div>
+      <div style="font-size:18px;font-weight:700;color:var(--red)">${sym}${fmt(totalB)}</div>
+    </div>
+    <div style="background:var(--surface2);border-radius:var(--radius-sm);padding:12px;text-align:center;border:1px solid var(--border-light)">
+      <div style="font-size:11px;color:var(--text2);margin-bottom:4px">剩余余额</div>
+      <div style="font-size:18px;font-weight:700;${balClass}">${sym}${fmt(bal)}</div>
+    </div>`;
+  const list=document.getElementById('rechargeList');
+  if(!recharges.length){list.innerHTML='<div style="text-align:center;padding:24px;color:var(--text3);font-size:13px">暂无充值记录</div>';return}
+  list.innerHTML=recharges.map((r,i)=>`
+    <div class="recharge-row" style="padding:10px 14px">
+      <div class="recharge-date">${r.date}</div>
+      <div class="recharge-amt" style="color:${r.amt>=0?'var(--green)':'var(--red)'}">${r.amt>=0?'+':''}${sym}${fmt(r.amt)}</div>
+      <button class="btn btn-danger btn-sm btn-icon" onclick="deleteRecharge(${i})">✕</button>
+    </div>`).join('');
+}
+
+function addRecharge(){
+  const date=document.getElementById('rechargeDate').value;
+  const amt=+document.getElementById('rechargeAmt').value;
+  if(!date){toast('请选择日期','error');return}
+  if(amt===0||isNaN(amt)){toast('请输入有效金额','error');return}
+  const c=clients.find(x=>x.id===rechargeClientId);if(!c)return;
+  if(!c.recharges)c.recharges=[];
+  c.recharges.push({date,amt});
+  const symR=(c.billingCurrency||'CNY')==='PHP'?'₱':'¥';
+  saveClients();
+  renderRechargeList(c);
+  renderClients();
+  document.getElementById('rechargeAmt').value='';
+  toast(`已添加${amt>0?'充值':'退款'}记录 ${symR}${fmt(Math.abs(amt))}`,'success');
+}
+
+function deleteRecharge(idx){
+  const c=clients.find(x=>x.id===rechargeClientId);if(!c)return;
+  const sorted=[...(c.recharges||[])].sort((a,b)=>a.date.localeCompare(b.date));
+  const target=sorted[idx];
+  c.recharges=c.recharges.filter(r=>!(r.date===target.date&&r.amt===target.amt));
+  saveClients();
+  renderRechargeList(c);
+  renderClients();
+  toast('已删除','success');
+}
+
+async function renderClients(){
+  await refreshBilledCache();
+  const g=document.getElementById('clientGrid');
+  const empty=document.getElementById('clientEmpty');
+  g.innerHTML='';
+  if(!clients.length){empty.classList.remove('hidden');return}
+  empty.classList.add('hidden');
+  clients.forEach(c=>{
+    const d=document.createElement('div');d.className='client-card';
+    const skuCnt=(c.skus||[]).length;const tierCnt=(c.boundaries||[]).length;
+    const totalRecharge=(c.recharges||[]).reduce((s,r)=>s+r.amt,0);
+    const totalBilled=getClientTotalBilled(c.id); // from IndexedDB cache, updated async
+    const balance=totalRecharge-totalBilled;
+    const balClass=balance>=0?'balance-pos':'balance-neg';
+    d.innerHTML=`
+      <div class="client-card-actions">
+        <button class="btn btn-secondary btn-sm btn-icon" title="充值记录" onclick="openRechargeModal('${c.id}')">💳</button>
+        <button class="btn btn-secondary btn-sm btn-icon" title="编辑" onclick="openClientModal('${c.id}')">✏️</button>
+        <button class="btn btn-danger btn-sm btn-icon" title="删除" onclick="delClient('${c.id}')">🗑️</button>
+      </div>
+      <div class="client-card-name">${c.name}</div>
+      <div style="margin-top:8px;font-size:13px;color:var(--text2)">
+        累计充值 <strong>${(c.billingCurrency||'CNY')==='PHP'?'₱':'¥'}${fmt(totalRecharge)}</strong> &nbsp;·&nbsp;
+        余额 <strong class="${balClass}">${(c.billingCurrency||'CNY')==='PHP'?'₱':'¥'}${fmt(balance)}</strong>
+      </div>
+      <div style="margin-top:8px;display:flex;gap:4px;flex-wrap:wrap">
+        ${c.pricingMode==='vol'?`<span class="tag tag-blue">体积分组</span>`:`<span class="tag tag-blue">${skuCnt}个SKU</span>`}
+        ${c.pricingMode==='sku'&&tierCnt?`<span class="tag tag-green">${tierCnt+1}档阶梯</span>`:''}
+        ${c.returnFee?`<span class="tag tag-gold">退货¥${c.returnFee}/单</span>`:''}
+        ${c.freeDays!=null&&c.freeDays!==''?`<span class="tag tag-gray">仓储免${c.freeDays}天</span>`:''}
+      </div>`;
+    g.appendChild(d);
+  });
+
+  // 汇总栏：按币种分组统计总充值和总余额
+  const summary={};
+  clients.forEach(c=>{
+    const cur=c.billingCurrency||'CNY';
+    const sym=cur==='PHP'?'₱':'¥';
+    const totalR=(c.recharges||[]).reduce((s,r)=>s+r.amt,0);
+    const totalB=getClientTotalBilled(c.id);
+    const bal=totalR-totalB;
+    if(!summary[cur]) summary[cur]={sym,totalR:0,totalBal:0};
+    summary[cur].totalR+=totalR;
+    summary[cur].totalBal+=bal;
+  });
+  const bar=document.getElementById('clientSummaryBar');
+  if(bar){
+    bar.innerHTML=Object.entries(summary).map(([cur,s])=>`
+      <div style="display:flex;gap:16px;padding:10px 18px;background:var(--surface2);border-radius:var(--radius-sm);border:1px solid var(--border-light);font-size:13px">
+        <span style="color:var(--text2)">${cur}客户</span>
+        <span>累计充值 <strong>${s.sym}${fmt(s.totalR)}</strong></span>
+        <span>总余额 <strong class="${s.totalBal>=0?'balance-pos':'balance-neg'}">${s.sym}${fmt(s.totalBal)}</strong></span>
+      </div>`).join('');
+  }
+}
+
+function delClient(id){
+  if(!confirm('确定删除该客户？'))return;
+  clients=clients.filter(c=>c.id!==id);saveClients();renderClients();toast('已删除','success');
+}
+
+// ══════════════════════════════════════
+//  CLIENT MODAL
+// ══════════════════════════════════════
+function renderBoundaryChips(){
+  const wrap=document.getElementById('tierBoundaryWrap');wrap.innerHTML='';
+  const sorted=[...tierBoundaries].sort((a,b)=>a-b);tierBoundaries=sorted;
+  sorted.forEach((v,i)=>{
+    const chip=document.createElement('div');
+    chip.style='display:inline-flex;align-items:center;gap:6px;background:var(--accent-light);color:var(--accent);padding:4px 12px;border-radius:20px;font-size:13px;font-weight:500';
+    chip.innerHTML=`≤${v}单/天 <button onclick="removeBoundary(${i})" style="background:none;border:none;color:var(--accent);cursor:pointer;font-size:15px;padding:0;line-height:1">×</button>`;
+    wrap.appendChild(chip);
+  });
+  if(sorted.length){
+    const last=document.createElement('div');
+    last.style='display:inline-flex;align-items:center;background:#f3f4f6;color:#374151;padding:4px 12px;border-radius:20px;font-size:13px;font-weight:500';
+    last.textContent=`>${sorted[sorted.length-1]}单/天`;wrap.appendChild(last);
+  }
+  rebuildSkuMatrixHeader();
+  renderDefaultPriceInputs();
+}
+
+function addBoundary(){
+  const inp=document.getElementById('newBoundary');const v=+inp.value;
+  if(!v||v<=0){toast('请输入有效的分界值','error');return}
+  if(tierBoundaries.includes(v)){toast('该分界值已存在','error');return}
+  tierBoundaries.push(v);inp.value='';renderBoundaryChips();
+}
+function removeBoundary(i){tierBoundaries.splice(i,1);renderBoundaryChips()}
+
+function getTierLabels(bounds){
+  const b=bounds||[...tierBoundaries].sort((a,b)=>a-b);
+  const cur=document.querySelector('input[name="billingCurrency"]:checked')?.value||'CNY';
+  const u=cur==='PHP'?'₱':'元';
+  if(!b.length)return[`单价(${u})`];
+  const labels=[`1-${b[0]}单/天(${u})`];
+  for(let i=0;i<b.length-1;i++)labels.push(`${b[i]+1}-${b[i+1]}单/天(${u})`);
+  labels.push(`>${b[b.length-1]}单/天(${u})`);
+  return labels;
+}
+
+function getPricingMode(){
+  const r=document.querySelector('input[name="pricingMode"]:checked');
+  return r?r.value:'sku';
+}
+
+function onPricingModeChange(){
+  const mode=getPricingMode();
+  document.getElementById('section-tier').classList.toggle('hidden', mode!=='sku');
+  document.getElementById('section-volpricing').classList.toggle('hidden', mode!=='vol');
+  ['sku','vol'].forEach(m=>{
+    const el=document.getElementById('modeLabel-'+m);
+    if(el) el.style.cssText=`display:flex;align-items:center;gap:8px;cursor:pointer;padding:10px 16px;border:1px solid ${mode===m?'var(--accent)':'var(--border)'};border-radius:var(--radius-sm);transition:all .15s;font-size:14px;color:${mode===m?'var(--accent)':'var(--text)'};font-weight:${mode===m?'500':'400'};background:${mode===m?'var(--accent-light)':'transparent'}`;
+  });
+  rebuildSkuMatrixHeader();
+  renderDefaultPriceInputs();
+  const prefixSec=document.getElementById('section-prefix-rules');
+  if(prefixSec) prefixSec.classList.toggle('hidden',mode!=='sku');
+}
+
+function rebuildSkuMatrixHeader(){
+  const mode=getPricingMode();
+  const labels=getTierLabels();
+  const hasGoods=document.getElementById('f-goodsSettle')?.checked;
+  let priceCols='';
+  if(mode==='sku') priceCols=labels.map(l=>`<th class="price-col">${l}</th>`).join('');
+  document.getElementById('skuMatrixHead').innerHTML=`<tr>
+    <th>库存SKU *</th><th>产品名称</th>
+    ${priceCols}
+    ${hasGoods?'<th class="price-col">货物单价</th><th class="price-col">货币</th>':''}
+    <th class="del-col"></th></tr>`;
+  // 同步重建所有已有行，保留已填数据
+  const tbody=document.getElementById('skuMatrixBody');
+  const existing=[...tbody.querySelectorAll('tr')].map(tr=>{
+    const ins=tr.querySelectorAll('input');
+    const priceInputs=[...tr.querySelectorAll('td.price-col input')];
+    const gpInput=tr.querySelector('.goods-price');
+    const oldPrices=mode==='sku'?priceInputs.filter(i=>!i.classList.contains('goods-price')).map(i=>i.value!==''?+i.value:null):[];
+    const goodsPrice=gpInput&&gpInput.value!==''?+gpInput.value:null;
+    const gcSel=tr.querySelector('.goods-currency');
+    const goodsCurrency=gcSel?gcSel.value:'CNY';
+    return {id:ins[0]?ins[0].value:'',name:ins[1]?ins[1].value:'',prices:oldPrices,goodsPrice,goodsCurrency,
+            l:tr.dataset.l||0,w:tr.dataset.w||0,h:tr.dataset.h||0};
+  });
+  tbody.innerHTML='';
+  existing.forEach(s=>addSkuRow(s));
+  // 保持搜索过滤状态
+  const skuQ=document.getElementById('skuSearchInput')?.value||'';
+  if(skuQ)filterSkuRows(skuQ);
+  refreshVolBody();
+}
+
+function filterSkuRows(q){
+  const kw=q.trim().toLowerCase();
+  document.querySelectorAll('#skuMatrixBody tr').forEach(tr=>{
+    const skuVal=(tr.querySelector('input')?.value||'').toLowerCase();
+    tr.style.display=(!kw||skuVal.includes(kw))?'':'none';
+  });
+}
+
+function addSkuRow(s={}){
+  const mode=getPricingMode();
+  const labels=getTierLabels();const prices=s.prices||[];
+  const tr=document.createElement('tr');
+  tr.dataset.l=s.l||0; tr.dataset.w=s.w||0; tr.dataset.h=s.h||0;
+  const hasGoods2=document.getElementById('f-goodsSettle')?.checked;
+  let priceCells='';
+  if(mode==='sku') priceCells=labels.map((_,i)=>`<td class="price-col"><input class="inline-input" type="number" step="0.01" placeholder="0.00" value="${prices[i]!=null?prices[i]:''}"></td>`).join('');
+  const gc=s.goodsCurrency||'CNY';
+  const goodsCell=hasGoods2?`<td class="price-col"><input class="inline-input goods-price" type="number" step="0.01" placeholder="0.00" value="${s.goodsPrice!=null?s.goodsPrice:''}"></td><td class="price-col"><select class="inline-input goods-currency" style="padding:4px 6px;font-size:12px"><option value="CNY" ${gc==='CNY'?'selected':''}>CNY</option><option value="PHP" ${gc==='PHP'?'selected':''}>PHP</option></select></td>`:'';
+  tr.innerHTML=`
+    <td><input class="inline-input" type="text" placeholder="SKU编码" value="${s.id||''}" onchange="refreshVolBody()"></td>
+    <td><input class="inline-input" type="text" placeholder="产品名称" value="${s.name||''}" onchange="refreshVolBody()"></td>
+    ${priceCells}
+    ${goodsCell}
+    <td class="del-col"><button class="btn btn-danger btn-sm btn-icon" onclick="this.closest('tr').remove();refreshVolBody()">✕</button></td>`;
+  document.getElementById('skuMatrixBody').appendChild(tr);
+  refreshVolBody();
+}
+
+function collectSkus(){
+  const mode=getPricingMode();
+  const labels=getTierLabels();
+  const rows=document.querySelectorAll('#skuMatrixBody tr');
+  const skus=[];
+  rows.forEach(tr=>{
+    const ins=tr.querySelectorAll('input');
+    const id=ins[0].value.trim();if(!id)return;
+    const name=ins[1].value.trim();
+    let prices=[];
+    if(mode==='sku'){
+      const priceInputs=[...tr.querySelectorAll('td.price-col input')];
+      prices=priceInputs.map(i=>i.value!==''?+i.value:null);
+    }
+    const gpInput=tr.querySelector('.goods-price');
+    const goodsPrice=gpInput&&gpInput.value!==''?+gpInput.value:null;
+    const gcSel2=tr.querySelector('.goods-currency');
+    const goodsCurrency=gcSel2?gcSel2.value:'CNY';
+    skus.push({id,name,prices,goodsPrice,goodsCurrency,l:+tr.dataset.l||0,w:+tr.dataset.w||0,h:+tr.dataset.h||0});
+  });
+  return skus;
+}
+
+// 收费币种切换（更新选择器样式 + 所有表单单位文字）
+function onBillingCurrencyChange(){
+  const cur=document.querySelector('input[name="billingCurrency"]:checked')?.value||'CNY';
+  ['CNY','PHP'].forEach(c=>{
+    const el=document.getElementById('currencyLabel-'+c);
+    if(!el)return;
+    const active=cur===c;
+    el.style.cssText=`display:flex;align-items:center;gap:8px;cursor:pointer;padding:10px 16px;border:1px solid ${active?'var(--accent)':'var(--border)'};border-radius:var(--radius-sm);font-size:14px;color:${active?'var(--accent)':'var(--text)'};font-weight:${active?'500':'400'};background:${active?'var(--accent-light)':'transparent'}`;
+  });
+  const u=cur==='PHP'?'₱':'元';
+  const labelMap={
+    'label-extra':`每超出1件加价 (${u})`,
+    'label-returnFee':`每单退货处理费 (${u})`,
+    'label-storageRate':`超出后费率 (${u}/m³/天)`,
+    'label-storageFixed':`每月固定仓储费 (${u})`,
+    'vol-price-label':`单价(${u}/单)`,
+  };
+  Object.entries(labelMap).forEach(([id,txt])=>{const el=document.getElementById(id);if(el)el.textContent=txt;});
+  // SKU表头单价列也跟着刷新
+  rebuildSkuMatrixHeader();
+  renderDefaultPriceInputs();
+}
+
+function renderDefaultPriceInputs(savedDefaults){
+  const wrap=document.getElementById('defaultPriceInputs');if(!wrap)return;
+  const mode=getPricingMode();
+  if(mode!=='sku'){
+    wrap.innerHTML='';
+    const sec=document.getElementById('section-defaultprice');
+    if(sec)sec.classList.add('hidden');
+    return;
+  }
+  const sec=document.getElementById('section-defaultprice');
+  if(sec)sec.classList.remove('hidden');
+  const labels=getTierLabels();
+  const existing=[...wrap.querySelectorAll('input')].map(i=>i.value);
+  wrap.innerHTML='';
+  labels.forEach((lbl,i)=>{
+    const val=savedDefaults?savedDefaults[i]:existing[i]||'';
+    const div=document.createElement('div');
+    div.innerHTML=`<label style="font-size:12px;color:var(--text2);margin-bottom:4px;display:block">${lbl}</label>
+      <input type="number" step="0.01" placeholder="留空=报未匹配" value="${val!=null&&val!==''?val:''}"
+        style="padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;width:140px;font-family:var(--font);background:var(--surface2);outline:none">`;
+    wrap.appendChild(div);
+  });
+}
+
+function collectDefaultPrices(){
+  const wrap=document.getElementById('defaultPriceInputs');if(!wrap)return[];
+  return [...wrap.querySelectorAll('input')].map(i=>i.value!==''?+i.value:null);
+}
+
+// 仓储费模式切换
+function addExtraRuleRow(row={}){
+  const wrap=document.getElementById('extraRuleRows');
+  const cur=document.querySelector('input[name="billingCurrency"]:checked')?.value||'CNY';
+  const u=cur==='PHP'?'₱':'元';
+  // 兼容旧数据：prefix字符串 or prefixes数组
+  const prefixVal=Array.isArray(row.prefixes)?row.prefixes.join(', '):(row.prefix||'');
+  const div=document.createElement('div');
+  div.className='extra-rule-row';
+  div.style.cssText='display:grid;grid-template-columns:1fr 90px 120px auto;gap:8px;margin-bottom:10px;align-items:start';
+  div.innerHTML=`
+    <div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:3px">前缀（多个用逗号分隔，留空=默认）</div>
+      <textarea placeholder="如：JY-GRM, JY-MT, JY-SP" rows="2"
+        style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;font-family:var(--font);background:var(--surface2);outline:none;resize:vertical;box-sizing:border-box">${prefixVal}</textarea>
+    </div>
+    <div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:3px">阈值(件)</div>
+      <input type="number" placeholder="3" min="1" value="${row.threshold!=null?row.threshold:''}"
+        style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:var(--font);background:var(--surface2);outline:none">
+    </div>
+    <div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:3px">每件加价(${u})</div>
+      <input type="number" step="0.01" placeholder="0.1" value="${row.extraRate!=null?row.extraRate:''}"
+        style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:var(--font);background:var(--surface2);outline:none">
+    </div>
+    <button class="btn btn-danger btn-sm btn-icon" style="margin-top:18px" onclick="this.parentElement.remove()">✕</button>`;
+  wrap.appendChild(div);
+}
+
+function collectExtraRules(){
+  const wrap=document.getElementById('extraRuleRows');if(!wrap)return[];
+  return [...wrap.querySelectorAll('.extra-rule-row')].map(div=>{
+    const textarea=div.querySelector('textarea');
+    const ins=[...div.querySelectorAll('input')];
+    const rawPrefix=textarea?.value||'';
+    // 支持逗号、换行、中文逗号分隔，过滤空值
+    const prefixes=rawPrefix.split(/[,，\n]+/).map(s=>s.trim()).filter(Boolean);
+    const threshold=ins[0]?.value!==''?+ins[0].value:null;
+    const extraRate=ins[1]?.value!==''?+ins[1].value:null;
+    if(threshold==null&&extraRate==null)return null;
+    return{prefixes,threshold:threshold??1,extraRate:extraRate??0};
+  }).filter(Boolean);
+}
+
+function addPrefixRuleRow(row={}){
+  const wrap=document.getElementById('prefixRuleRows');
+  const labels=getTierLabels();
+  const priceInputs=labels.map((lbl,i)=>`<input type="number" step="0.01" placeholder="${lbl}" value="${(row.prices&&row.prices[i]!=null)?row.prices[i]:''}" style="padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:var(--font);background:var(--surface2);outline:none">`).join('');
+  const div=document.createElement('div');
+  div.className='prefix-rule-row';
+  div.style.cssText=`display:grid;grid-template-columns:180px repeat(${labels.length},120px) auto;gap:8px;margin-bottom:8px;align-items:center`;
+  div.innerHTML=`<input type="text" placeholder="SKU前缀（如 NR 或 NR-）" value="${row.prefix||''}" style="padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:var(--font);background:var(--surface2);outline:none">${priceInputs}<button class="btn btn-danger btn-sm btn-icon" onclick="this.parentElement.remove()">✕</button>`;
+  wrap.appendChild(div);
+}
+
+function collectPrefixRules(){
+  const wrap=document.getElementById('prefixRuleRows');if(!wrap)return[];
+  return [...wrap.querySelectorAll('.prefix-rule-row')].map(div=>{
+    const inputs=[...div.querySelectorAll('input')];
+    const prefix=inputs[0]?.value.trim();if(!prefix)return null;
+    const prices=inputs.slice(1).map(i=>i.value!==''?+i.value:null);
+    return{prefix,prices};
+  }).filter(Boolean);
+}
+
+function onStorageModeChange(){
+  const mode=document.querySelector('input[name="storageMode"]:checked')?.value||'volume';
+  document.getElementById('storage-volume-section').classList.toggle('hidden', mode!=='volume');
+  document.getElementById('storage-tiered-section').classList.toggle('hidden', mode!=='tiered');
+  document.getElementById('storage-fixed-section').classList.toggle('hidden', mode!=='fixed');
+}
+
+// 货物结算开关
+function onGoodsSettleChange(){
+  const on=document.getElementById('f-goodsSettle').checked;
+  document.getElementById('goods-settle-hint').classList.toggle('hidden',!on);
+  rebuildSkuMatrixHeader();
+}
+
+// 体积分组行管理
+function addVolPricingRow(row={}){
+  const wrap=document.getElementById('volPricingRows');
+  const div=document.createElement('div');
+  div.style='display:grid;grid-template-columns:120px 120px 1fr auto;gap:8px;margin-bottom:8px;align-items:center';
+  div.innerHTML=`
+    <input type="number" step="0.001" placeholder="0" value="${row.min!=null?row.min:''}" style="padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:var(--font);background:var(--surface2);outline:none">
+    <input type="number" step="0.001" placeholder="空=无上限" value="${row.max!=null?row.max:''}" style="padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:var(--font);background:var(--surface2);outline:none">
+    <input type="number" step="0.01" placeholder="单价(元)" value="${row.price!=null?row.price:''}" style="padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:var(--font);background:var(--surface2);outline:none">
+    <button class="btn btn-danger btn-sm btn-icon" onclick="this.parentElement.remove()">✕</button>`;
+  wrap.appendChild(div);
+}
+
+function collectVolPricingRows(){
+  const rows=[...document.querySelectorAll('#volPricingRows > div')];
+  return rows.map(div=>{
+    const ins=div.querySelectorAll('input');
+    return {min:ins[0].value!==''?+ins[0].value:0, max:ins[1].value!==''?+ins[1].value:null, price:ins[2].value!==''?+ins[2].value:null};
+  }).filter(r=>r.price!=null);
+}
+
+function refreshVolBody(){
+  const rows=document.querySelectorAll('#skuMatrixBody tr');
+  const body=document.getElementById('volBody');
+  if(!body)return;
+  body.innerHTML='';
+  rows.forEach((tr,idx)=>{
+    const ins=tr.querySelectorAll('input');
+    const id=ins[0]?ins[0].value.trim():'';
+    const name=ins[1]?ins[1].value.trim():'';
+    if(!id)return;
+    const l=tr.dataset.l||''; const w=tr.dataset.w||''; const h=tr.dataset.h||'';
+    const row=document.createElement('div');row.className='vol-row';
+    row.innerHTML=`
+      <div><div class="vol-sku-label">${id}</div><div class="vol-sku-name">${name}</div></div>
+      <input class="vol-inp" type="number" step="0.1" placeholder="长" value="${l}" data-idx="${idx}" data-dim="l">
+      <input class="vol-inp" type="number" step="0.1" placeholder="宽" value="${w}" data-idx="${idx}" data-dim="w">
+      <input class="vol-inp" type="number" step="0.1" placeholder="高" value="${h}" data-idx="${idx}" data-dim="h">`;
+    body.appendChild(row);
+  });
+  // attach events
+  body.querySelectorAll('.vol-inp').forEach(inp=>{
+    inp.addEventListener('input',()=>{
+      const trs=document.querySelectorAll('#skuMatrixBody tr');
+      const tr=trs[+inp.dataset.idx];
+      if(tr) tr.dataset[inp.dataset.dim]=inp.value;
+    });
+  });
+}
+
+function toggleVolAccordion(){
+  const bd=document.getElementById('volAccordionBody');
+  const arrow=document.getElementById('volAccordionArrow');
+  const isOpen=bd.classList.toggle('open');
+  arrow.textContent=isOpen?'▲ 收起':'▼ 展开';
+  if(isOpen)refreshVolBody();
+}
+
+function downloadSkuTemplate(){
+  // kept for backward compat; now just alias to exportCurrentSkus
+  exportCurrentSkus();
+}
+
+function exportCurrentSkus(){
+  const mode=getPricingMode();
+  const labels=getTierLabels();
+  const skus=collectSkus();
+  let header,rows;
+  const hasGoods=document.getElementById('f-goodsSettle')?.checked;
+  if(mode==='sku'){
+    header=['库存SKU','产品名称',...labels,...(hasGoods?['货物单价','货币(CNY/PHP)']:[]),'长(cm)','宽(cm)','高(cm)'];
+    rows=[header,...skus.map(s=>[s.id,s.name,...labels.map((_,i)=>s.prices[i]!=null?s.prices[i]:''),...(hasGoods?[s.goodsPrice!=null?s.goodsPrice:'',s.goodsCurrency||'CNY']:[]),s.l||'',s.w||'',s.h||''])];
+  } else {
+    header=['库存SKU','产品名称',...(hasGoods?['货物单价','货币(CNY/PHP)']:[]),'长(cm)','宽(cm)','高(cm)'];
+    rows=[header,...skus.map(s=>[s.id,s.name,...(hasGoods?[s.goodsPrice!=null?s.goodsPrice:'',s.goodsCurrency||'CNY']:[]),s.l||'',s.w||'',s.h||''])];
+  }
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'SKU列表');
+  const clientName=document.getElementById('f-name').value.trim()||'客户';
+  XLSX.writeFile(wb,`SKU列表_${clientName}.xlsx`);
+  toast('已导出，修改后可直接导入覆盖','success');
+}
+
+function importSkuFile(input){
+  const f=input.files[0];if(!f)return;
+  const mode=getPricingMode();
+  const labels=getTierLabels();
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const wb=XLSX.read(e.target.result,{type:'binary'});
+      const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+      let added=0,updated=0;
+      rows.forEach(r=>{
+        const keys=Object.keys(r);
+        const id=String(r[keys[0]]||'').trim();if(!id)return;
+        const name=String(r[keys[1]]||'').trim();
+        let prices=[],l=0,w=0,h=0;
+        const hasGoodsImp=document.getElementById('f-goodsSettle')?.checked;
+        let goodsPriceImp=null,goodsCurrencyImp='CNY';
+        if(mode==='sku'){
+          prices=labels.map((_,i)=>r[keys[2+i]]!==''?+r[keys[2+i]]:null);
+          let li=2+labels.length;
+          if(hasGoodsImp){goodsPriceImp=r[keys[li]]!==''?+r[keys[li]]:null;li++;goodsCurrencyImp=(['CNY','PHP'].includes(String(r[keys[li]]||'').toUpperCase()))?String(r[keys[li]]).toUpperCase():'CNY';li++;}
+          l=+r[keys[li]]||0; w=+r[keys[li+1]]||0; h=+r[keys[li+2]]||0;
+        } else {
+          let li=2;
+          if(hasGoodsImp){goodsPriceImp=r[keys[li]]!==''?+r[keys[li]]:null;li++;goodsCurrencyImp=(['CNY','PHP'].includes(String(r[keys[li]]||'').toUpperCase()))?String(r[keys[li]]).toUpperCase():'CNY';li++;}
+          l=+r[keys[li]]||0; w=+r[keys[li+1]]||0; h=+r[keys[li+2]]||0;
+        }
+        const existingRows=document.querySelectorAll('#skuMatrixBody tr');
+        let found=false;
+        existingRows.forEach(tr=>{
+          const ins=tr.querySelectorAll('input');
+          if(ins[0]&&ins[0].value.trim()===id){
+            ins[1].value=name;
+            if(mode==='sku'){
+              const priceInputs=[...tr.querySelectorAll('td.price-col input')].filter(i=>!i.classList.contains('goods-price'));
+              for(let i=0;i<labels.length;i++){if(priceInputs[i])priceInputs[i].value=prices[i]!=null?prices[i]:''}
+            }
+            if(hasGoodsImp){const gp=tr.querySelector('.goods-price');if(gp)gp.value=goodsPriceImp!=null?goodsPriceImp:'';const gc=tr.querySelector('.goods-currency');if(gc)gc.value=goodsCurrencyImp;}
+            tr.dataset.l=l; tr.dataset.w=w; tr.dataset.h=h;
+            found=true; updated++;
+          }
+        });
+        if(!found){addSkuRow({id,name,prices,goodsPrice:goodsPriceImp,goodsCurrency:goodsCurrencyImp,l,w,h});added++}
+      });
+      refreshVolBody();
+      toast(`导入完成：新增 ${added} 条，更新 ${updated} 条`,'success');
+    }catch(err){toast('解析失败：'+err.message,'error')}
+  };
+  reader.readAsBinaryString(f);input.value='';
+}
+
+function openClientModal(id){
+  editingId=id||null;
+  document.getElementById('modalTitle').textContent=id?'编辑客户':'新建客户';
+  let cm=id?clients.find(x=>x.id===id):null;
+  // 旧数据迁移：fixed模式 → sku模式，fixedPrice → defaultPrices[0]
+  if(cm&&cm.pricingMode==='fixed'){
+    cm=Object.assign({},cm,{pricingMode:'sku',defaultPrices:[cm.fixedPrice!=null?cm.fixedPrice:null]});
+    const cidx=clients.findIndex(x=>x.id===cm.id);
+    if(cidx>=0){clients[cidx]=cm;saveClients();}
+  }
+  document.getElementById('f-name').value=cm?cm.name:'';
+  // 恢复叠加规则（兼容旧数据：threshold/extraRate → 单条默认规则）
+  document.getElementById('extraRuleRows').innerHTML='';
+  if(cm?.extraRules&&cm.extraRules.length){
+    cm.extraRules.forEach(r=>addExtraRuleRow(r));
+  } else if(cm?.threshold!=null||cm?.extraRate!=null){
+    addExtraRuleRow({prefix:'',threshold:cm.threshold??6,extraRate:cm.extraRate??0.1});
+  } else {
+    addExtraRuleRow({prefix:'',threshold:6,extraRate:0.1});
+  }
+  document.getElementById('f-returnFee').value=cm?(cm.returnFee??''):'';
+  document.getElementById('f-freeDays').value=cm?(cm.freeDays??''):'';
+  document.getElementById('f-storageRate').value=cm?(cm.storageRate??''):'';
+  tierBoundaries=cm?[...(cm.boundaries||[])]:[];
+  renderBoundaryChips();
+  // 恢复收费币种
+  const billingCur=cm?.billingCurrency||'CNY';
+  const bcRadio=document.querySelector(`input[name="billingCurrency"][value="${billingCur}"]`);
+  if(bcRadio){bcRadio.checked=true;} onBillingCurrencyChange();
+  // 恢复收款账户
+  const bankSel=document.getElementById('f-bankAccount');
+  if(bankSel) bankSel.value=cm?.bankAccount||'ccb';
+  // 恢复仓储费模式
+  const storageMode=cm?.storageMode||'volume';
+  const smRadio=document.querySelector(`input[name="storageMode"][value="${storageMode}"]`);
+  if(smRadio){smRadio.checked=true;} onStorageModeChange();
+  document.getElementById('f-storageFixed').value=cm?.storageFixed??'';
+  // 恢复阶梯费率
+  const tr=cm?.tieredRates||[];
+  [1,2,3,4,5,6].forEach(i=>{const el=document.getElementById('f-tier'+i);if(el)el.value=tr[i-1]!=null?tr[i-1]:'';});
+  // 恢复货物结算
+  const gsEl=document.getElementById('f-goodsSettle');
+  if(gsEl){gsEl.checked=!!(cm?.goodsSettle);onGoodsSettleChange();}
+  // 恢复定价模式
+  const pmode=cm?.pricingMode||'sku';
+  const modeRadio=document.querySelector(`input[name="pricingMode"][value="${pmode}"]`);
+  if(modeRadio){modeRadio.checked=true;}
+  onPricingModeChange();
+  // 恢复默认代发费
+  renderDefaultPriceInputs(cm?.defaultPrices||null);
+  // 恢复体积分组行
+  document.getElementById('volPricingRows').innerHTML='';
+  (cm?.volPricingRules||[]).forEach(r=>addVolPricingRow(r));
+  // 恢复前缀规则
+  document.getElementById('prefixRuleRows').innerHTML='';
+  (cm?.prefixRules||[]).forEach(r=>addPrefixRuleRow(r));
+  // 加载SKU
+  document.getElementById('skuMatrixBody').innerHTML='';
+  (cm?.skus||[]).forEach(s=>addSkuRow(s));
+  // close vol accordion
+  document.getElementById('volAccordionBody').classList.remove('open');
+  document.getElementById('volAccordionArrow').textContent='▼ 展开';
+  refreshVolBody();
+  document.getElementById('clientModal').classList.remove('hidden');
+}
+
+function saveClient(){
+  const name=document.getElementById('f-name').value.trim();
+  if(!name){toast('请填写客户名称','error');return}
+  const mode=getPricingMode();
+  const existingClient=editingId?clients.find(c=>c.id===editingId):null;
+  const obj={
+    id:editingId||Date.now().toString(36),name,
+    pricingMode:mode,
+    bankAccount:document.getElementById('f-bankAccount').value||'ccb',
+    recharges:existingClient?.recharges||[],
+    boundaries:[...tierBoundaries].sort((a,b)=>a-b),
+    skus:collectSkus(),
+    volPricingRules:mode==='vol'?collectVolPricingRows():[],
+    extraRules:collectExtraRules(),
+    returnFee:+document.getElementById('f-returnFee').value||0,
+    storageMode:document.querySelector('input[name="storageMode"]:checked')?.value||'volume',
+    storageFixed:+document.getElementById('f-storageFixed').value||0,
+    tieredRates:[1,2,3,4,5,6].map(i=>{const v=document.getElementById('f-tier'+i)?.value;return v!==''&&v!=null?+v:null;}),
+    freeDays:document.getElementById('f-freeDays').value!==''?+document.getElementById('f-freeDays').value:null,
+    storageRate:+document.getElementById('f-storageRate').value||0,
+    goodsSettle:document.getElementById('f-goodsSettle').checked,
+    prefixRules:collectPrefixRules(),
+    defaultPrices:collectDefaultPrices(),
+    billingCurrency:document.querySelector('input[name="billingCurrency"]:checked')?.value||'CNY',
+  };
+  if(editingId){clients[clients.findIndex(c=>c.id===editingId)]=obj}else{clients.push(obj)}
+  saveClients();renderClients();closeModal('clientModal');
+  toast((editingId?'已更新':'已创建')+' '+name,'success');
+}
+
+// ══════════════════════════════════════
+//  CALCULATE
+// ══════════════════════════════════════
+function refreshClientSelect(){
+  const sel=document.getElementById('calcClient');const cur=sel.value;
+  sel.innerHTML='<option value="">— 请选择客户 —</option>';
+  clients.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name;if(c.id===cur)o.selected=true;sel.appendChild(o)});
+}
+
+function handleFile(input,type){
+  const f=input.files[0];if(!f)return;
+  uploadedFiles[type]=f;
+  document.getElementById('zone-'+type).classList.add('has-file');
+  document.getElementById('fn-'+type).textContent='✓ '+f.name;
+}
+
+function setProgress(pct,text){
+  document.getElementById('calcProgressBar').style.width=pct+'%';
+  document.getElementById('calcProgressText').textContent=text;
+}
+
+function readBinary(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=e=>res(e.target.result);r.onerror=rej;r.readAsBinaryString(file)})}
+
+async function parseOrderFile(file){
+  setProgress(10,'读取订单文件…');
+  const bin=await readBinary(file);setProgress(25,'解析订单数据…');
+  const wb=XLSX.read(bin,{type:'binary',cellDates:true});
+  const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+  setProgress(40,'去重订单…');
+  // 代发费按「订单」计费（每单一次），按订单号去重
+  // 同一订单多个SKU行（新马帮格式）：只保留第一行，qty=订单总件数不变
+  const seen=new Set();const deduped=[];
+  rows.forEach(r=>{
+    const keys=Object.keys(r);
+    const findK=(...cands)=>keys.find(k=>cands.some(c=>k.includes(c)));
+    const id=String(r[findK('订单编号','order Id','orderId','平台交易号','original order id')]||'').trim();
+    if(!id||seen.has(id))return;seen.add(id);
+    const shipTime=String(r[findK('发货时间','shipTime','ship Time')]||'').trim();
+    const shop=String(r[findK('店铺名','shopName','shop Name','店铺')]||'').trim();
+    deduped.push({orderId:id,qty:+r[findK('商品总数','商品个数','item Quantity','Quantity')]||0,sku:String(r[findK('库存SKU','stockSku')]||'').trim(),shipTime,shop});
+  });
+  return deduped;
+}
+
+async function parseReturnFile(file){
+  setProgress(55,'读取退货文件…');
+  const bin=await readBinary(file);
+  const wb=XLSX.read(bin,{type:'binary'});
+  const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+  const seen=new Set();const deduped=[];
+  // 货物结算需要按SKU汇总退货数量（不去重，累加同SKU数量）
+  const skuQtyMap={};
+  rows.forEach(r=>{
+    const waybill=String(r['运单号']||'').trim();
+    if(!waybill||seen.has(waybill))return;
+    seen.add(waybill);
+    const sku=String(r['SKU']||r['卖家SKU']||'').trim();
+    const qty=+r['数量']||1;
+    deduped.push({waybill,shop:String(r['店铺']||'').trim(),sku,qty});
+    if(sku){skuQtyMap[sku]=(skuQtyMap[sku]||0)+qty;}
+  });
+  deduped._skuQtyMap=skuQtyMap; // 挂载到数组上方便后续读取
+  return deduped;
+}
+
+async function parseStorageBillFile(file){
+  setProgress(65,'读取仓储账单文件…');
+  const bin=await readBinary(file);
+  const wb=XLSX.read(bin,{type:'binary',cellDates:true});
+  const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+  // 按客户名+SKU汇总，聚合每天的扣除金额
+  const skuMap={};
+  rows.forEach(r=>{
+    const sku=String(r['SKU']||'').trim();if(!sku)return;
+    const fee=+r['扣除金额/Change Amount']||0;if(!fee)return;
+    const name=String(r['商品中文名/NameCn']||r['商品英文名/NameEn']||'').trim();
+    const date=String(r['计费日期/Pay time']||'').substring(0,10);
+    if(!skuMap[sku]) skuMap[sku]={sku,name,totalFee:0,days:new Set(),customer:String(r['卖家/Company Name']||'').trim()};
+    skuMap[sku].totalFee+=fee;
+    if(date) skuMap[sku].days.add(date);
+  });
+  return Object.values(skuMap).map(s=>({...s,days:s.days.size}));
+}
+
+async function parseStockFile(file){
+  setProgress(65,'读取库龄文件…');
+  const bin=await readBinary(file);
+  const wb=XLSX.read(bin,{type:'binary',cellDates:true});
+  const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+  return rows.map(r=>({
+    sku:String(r['SKU']||'').trim(),
+    name:String(r['Title']||r['商品名称']||'').trim(),
+    oldestDate:r['Oldest StorageTime']||'',
+    qty:+r['StockQuantity']||0,
+    volume:+r['volume']||0, // 马帮已算好的体积（m³/件）
+    // 六个库龄区间数量（兼容两种列名格式）
+    q1:+r['Quantity1(0-30Day)']||0,
+    q2:+r['Quantity2(30-60Day)']||0,
+    q3:+r['Quantity3(60-90Day)']||+r['Quantity3(60-120Day)']||0,
+    q4:+r['Quantity4(90-120Day)']||+r['Quantity4(120-180Day)']||0,
+    q5:+r['Quantity5(120-180Day)']||+r['Quantity5(180-365Day)']||0,
+    q6:+r['Quantity6(180-999Day)']||+r['Quantity6(365-999Day)']||0,
+  })).filter(r=>r.sku);
+}
+
+function getOrderPrice(client,avgPerDay,skuId){
+  const mode=client.pricingMode||'sku';
+  // 模式B：体积分组
+  if(mode==='vol'){
+    const skuCfg=(client.skus||[]).find(s=>s.id===skuId);
+    if(!skuCfg) return null;
+    const vol=(skuCfg.l*skuCfg.w*skuCfg.h)/1e6; // cm³→m³
+    const rules=[...(client.volPricingRules||[])].sort((a,b)=>a.min-b.min);
+    for(const r of rules){
+      if(vol>=r.min && (r.max===null||vol<r.max)) return r.price;
+    }
+    return null; // 没匹配到任何段
+  }
+  // 模式A：SKU单价（含阶梯）
+  const bounds=[...(client.boundaries||[])].sort((a,b)=>a-b);
+  let idx=bounds.length;
+  for(let i=0;i<bounds.length;i++){if(avgPerDay<=bounds[i]){idx=i;break}}
+  // 1.精确SKU匹配
+  const skuCfg=(client.skus||[]).find(s=>s.id===skuId);
+  if(skuCfg){const p=(skuCfg.prices||[])[idx];if(p!=null)return p;}
+  // 2.前缀匹配（最长优先）
+  const prefixRules=[...(client.prefixRules||[])].sort((a,b)=>b.prefix.length-a.prefix.length);
+  for(const rule of prefixRules){
+    if(rule.prefix&&skuId.toLowerCase().startsWith(rule.prefix.toLowerCase())){const p=(rule.prices||[])[idx];if(p!=null)return p;}
+  }
+  // 3.默认价不兜底——新SKU必须明确配置，否则进未匹配弹窗
+  return null;
+}
+
+// overwrite confirm promise
+function askOverwrite(clientName,monthVal){
+  return new Promise(res=>{
+    pendingOverwriteResolve=res;
+    document.getElementById('overwriteModalSub').textContent=`${clientName} ${monthVal} 已有一条账单记录，是否覆盖？`;
+    document.getElementById('overwriteModal').classList.remove('hidden');
+  });
+}
+function confirmOverwrite(){closeModal('overwriteModal');if(pendingOverwriteResolve){pendingOverwriteResolve(true);pendingOverwriteResolve=null}}
+// if user clicks cancel modal, resolve false
+document.getElementById('overwriteModal').addEventListener('click',e=>{
+  if(e.target===document.getElementById('overwriteModal')&&pendingOverwriteResolve){pendingOverwriteResolve(false);pendingOverwriteResolve=null}
+});
+
+async function runCalc(){
+  const clientId=document.getElementById('calcClient').value;
+  const monthVal=document.getElementById('calcMonth').value;
+  if(!clientId){toast('请选择客户','error');return}
+  if(!monthVal){toast('请选择结算月份','error');return}
+  if(!uploadedFiles.order){toast('请上传订单文件','error');return}
+  adjustments={}; // 每次重新计算清空上次的手动调整
+
+  // check existing record
+  const key=billKey(clientId,monthVal);
+  const existing=await dbGet(key);
+  if(existing){
+    const client0=clients.find(c=>c.id===clientId);
+    const ok=await askOverwrite(client0?.name||clientId,monthVal);
+    if(!ok)return;
+  }
+
+  const client=clients.find(c=>c.id===clientId);
+  const btn=document.getElementById('calcBtn');
+  btn.innerHTML='<span class="spinner"></span> 计算中…';btn.disabled=true;
+  document.getElementById('calcProgress').classList.remove('hidden');setProgress(5,'初始化…');
+
+  try{
+    const [yr,mo]=monthVal.split('-').map(Number);
+    const monthEnd=new Date(yr,mo,0);const monthDays=monthEnd.getDate();
+    const orders=await parseOrderFile(uploadedFiles.order);
+    const totalOrders=orders.length;const avgPerDay=totalOrders/monthDays;
+    setProgress(50,'计算代发费用…');
+
+    // detect unmatched skus
+    const skuMap={};(client.skus||[]).forEach(s=>{skuMap[s.id]=s});
+    const unmatchedMap={};
+    let fulfillTotal=0;const orderDetails=[];
+    const CHUNK=5000;
+    for(let i=0;i<orders.length;i++){
+      if(i%CHUNK===0){setProgress(50+Math.floor(i/orders.length*20),'计算代发费用 '+(i+1)+'/'+orders.length+'…');await new Promise(r=>setTimeout(r,0))}
+      const r=orders[i];
+      let basePrice=getOrderPrice(client,avgPerDay,r.sku);
+      const unmatched=basePrice===null;
+      if(unmatched){basePrice=0;unmatchedMap[r.sku]=(unmatchedMap[r.sku]||0)+1}
+      // 叠加规则：按前缀匹配（最长优先），找不到用默认（prefix=''）
+      let extraRule=null;
+      if(client.extraRules&&client.extraRules.length){
+        const skuLower=r.sku.toLowerCase();
+        const sorted=[...client.extraRules].sort((a,b)=>{
+          const aMax=Math.max(...(a.prefixes||[a.prefix||'']).map(p=>p.length));
+          const bMax=Math.max(...(b.prefixes||[b.prefix||'']).map(p=>p.length));
+          return bMax-aMax;
+        });
+        // 优先匹配有前缀的规则（最长前缀优先），再找默认规则
+        extraRule=sorted.find(rule=>{
+          const prefixes=rule.prefixes||(rule.prefix?[rule.prefix]:[]);
+          return prefixes.length>0&&prefixes.some(p=>p&&skuLower.startsWith(p.toLowerCase()));
+        });
+        if(!extraRule) extraRule=sorted.find(rule=>{
+          const prefixes=rule.prefixes||(rule.prefix?[rule.prefix]:[]);
+          return prefixes.length===0||prefixes.every(p=>!p);
+        });
+      }
+      const extraThreshold=extraRule?extraRule.threshold:(client.threshold??6);
+      const extraRate=extraRule?extraRule.extraRate:(client.extraRate??0.1);
+      const extra=Math.max(0,r.qty-extraThreshold)*extraRate;
+      const fee=basePrice+extra;fulfillTotal+=fee;
+      orderDetails.push({...r,basePrice,extra,fee,unmatched});
+    }
+
+    let returnTotal=0,returnDetails=[];
+    if(uploadedFiles.return){returnDetails=await parseReturnFile(uploadedFiles.return);returnTotal=returnDetails.length*(client.returnFee||0)}
+
+    setProgress(80,'计算仓储费…');
+    let storageTotal=0,storageDetails=[];
+    const sMode=client.storageMode||'volume';
+    if(uploadedFiles.storagebill){
+      // 方案A：直接用马帮StorageBill文件，免费期已由马帮处理
+      const sbRows=await parseStorageBillFile(uploadedFiles.storagebill);
+      sbRows.forEach(r=>{
+        storageTotal+=r.totalFee;
+        storageDetails.push({sku:r.sku,name:r.name,qty:r.days,ageDays:'—',billableDays:r.days,vol:'—',fee:r.totalFee,isBill:true});
+      });
+    } else if(sMode==='fixed'&&client.storageFixed){
+      storageTotal=client.storageFixed;
+      storageDetails=[{sku:'—',name:'固定月租',qty:1,ageDays:monthDays,billableDays:monthDays,vol:'—',fee:client.storageFixed}];
+    } else if(sMode==='tiered'&&uploadedFiles.stock){
+      // 阶梯费率：用月末日期重算库龄，按各区间数量×体积×天数×费率累加
+      const TIER_BOUNDS=[30,60,120,180,365]; // 各区间上限天数
+      const tierRates=client.tieredRates||[null,null,null,null,null,null];
+      // 将天数映射到区间索引（0-5）
+      const getTierIdx=days=>{
+        for(let i=0;i<TIER_BOUNDS.length;i++){if(days<=TIER_BOUNDS[i])return i;}
+        return 5;
+      };
+      const stRows=await parseStockFile(uploadedFiles.stock);await new Promise(r=>setTimeout(r,0));
+      stRows.forEach(r=>{
+        const skuCfg=skuMap[r.sku];
+        // volume是马帮总体积(件×体积)，skuCfg是单件体积需乘qty
+        const volTotal=r.volume>0?r.volume:(skuCfg?(skuCfg.l*skuCfg.w*skuCfg.h)/1e6*r.qty:0);
+        if(!volTotal)return;
+        const skuName=r.name||skuCfg?.name||r.sku;
+        // 用月末日期重算库龄
+        let oldest=r.oldestDate instanceof Date?r.oldestDate:new Date(r.oldestDate);if(isNaN(oldest))return;
+        const ageDaysAtMonthEnd=Math.max(0,Math.floor((monthEnd-oldest)/86400000));
+        const tierIdx=getTierIdx(ageDaysAtMonthEnd);
+        const rate=tierRates[tierIdx];
+        if(rate==null||rate===0)return;
+        const fee=monthDays*volTotal*rate;
+        storageTotal+=fee;
+        storageDetails.push({
+          sku:r.sku,name:skuName,qty:r.qty,
+          ageDays:ageDaysAtMonthEnd,tierLabel:['0-30天','31-60天','61-120天','121-180天','181-365天','365天以上'][tierIdx],
+          rate,vol:volTotal.toFixed(4),fee,billableDays:monthDays
+        });
+      });
+    } else if(sMode==='volume'&&uploadedFiles.stock&&client.freeDays!=null&&client.storageRate){
+      const stRows=await parseStockFile(uploadedFiles.stock);await new Promise(r=>setTimeout(r,0));
+      stRows.forEach(r=>{
+        const skuCfg=skuMap[r.sku];
+        const volTotal=r.volume>0?r.volume:(skuCfg?(skuCfg.l*skuCfg.w*skuCfg.h)/1e6*r.qty:0);
+        if(!volTotal)return;
+        const skuName=r.name||skuCfg?.name||r.sku;
+        let oldest=r.oldestDate instanceof Date?r.oldestDate:new Date(r.oldestDate);if(isNaN(oldest))return;
+        const ageDays=Math.floor((monthEnd-oldest)/86400000)+1;
+        const billableDays=Math.max(0,ageDays-client.freeDays);if(!billableDays)return;
+        const fee=billableDays*volTotal*client.storageRate;storageTotal+=fee;
+        storageDetails.push({sku:r.sku,name:skuName,qty:r.qty,ageDays,billableDays,vol:volTotal.toFixed(4),fee});
+      });
+    }
+
+    // 货物结算
+    setProgress(88,'计算货物费用…');
+    let goodsTotal=0,goodsDetails=[],goodsTotalByCurrency={};
+    if(client.goodsSettle){
+      const outQtyMap={};
+      orderDetails.forEach(r=>{if(r.sku) outQtyMap[r.sku]=(outQtyMap[r.sku]||0)+(r.qty||1)});
+      const retQtyMap=returnDetails._skuQtyMap||{};
+      const allSkuIds=new Set([...Object.keys(outQtyMap),...Object.keys(retQtyMap)]);
+      allSkuIds.forEach(sku=>{
+        const skuCfg=skuMap[sku];
+        if(!skuCfg||skuCfg.goodsPrice==null)return;
+        const outQty=outQtyMap[sku]||0;
+        const retQty=retQtyMap[sku]||0;
+        const netQty=Math.max(0,outQty-retQty);
+        const fee=netQty*skuCfg.goodsPrice;
+        const currency=skuCfg.goodsCurrency||'CNY';
+        goodsTotal+=currency==='CNY'?fee:0; // goodsTotal只统计CNY部分，PHP单独统计
+        goodsDetails.push({sku,name:skuCfg.name||sku,outQty,retQty,netQty,goodsPrice:skuCfg.goodsPrice,currency,fee});
+      });
+      // 按币种分组汇总
+      const goodsTotalByCurrency={};
+      goodsDetails.forEach(r=>{goodsTotalByCurrency[r.currency]=(goodsTotalByCurrency[r.currency]||0)+r.fee;});
+      goodsTotal=goodsTotalByCurrency['CNY']||0; // 主合计只含CNY（加入grand total）
+    }
+
+    setProgress(95,'保存结果…');
+    calcResult={client,monthVal,monthDays,yr,mo,totalOrders,avgPerDay,
+      fulfillTotal,orderDetails,returnTotal,returnDetails,storageTotal,storageDetails,
+      goodsTotal,goodsDetails,goodsTotalByCurrency,
+      grandTotal:fulfillTotal+returnTotal+storageTotal+goodsTotal,
+      phpTotal:goodsTotalByCurrency['PHP']||0};
+
+    await saveBill(calcResult);
+    setProgress(100,'完成！');
+    renderResult();
+    toast('计算完成 ✓','success');
+
+    // show unmatched modal if needed
+    if(Object.keys(unmatchedMap).length){
+      // 如果客户配了默认代发费，先询问是否直接套用
+      const defaultPrice=(client.defaultPrices||[])[0];
+      if(defaultPrice!=null && client.pricingMode==='sku'){
+        const skuList=Object.keys(unmatchedMap);
+        const sym=(client.billingCurrency||'CNY')==='PHP'?'₱':'¥';
+        const useDefault=confirm(`发现 ${skuList.length} 个未配置的SKU（共 ${Object.values(unmatchedMap).reduce((a,b)=>a+b,0)} 单）：\n${skuList.slice(0,5).join('\n')}${skuList.length>5?`\n…等${skuList.length}个`:''}
+
+是否按默认代发费 ${sym}${defaultPrice}/单 计算？
+
+点「确定」= 全部套用默认价（推荐）
+点「取消」= 手动逐个填写`);
+        if(useDefault){
+          // 直接套用默认价，更新orderDetails
+          calcResult.orderDetails.forEach(r=>{
+            if(r.unmatched && unmatchedMap[r.sku]!=null){
+              r.basePrice=defaultPrice;
+              r.fee=defaultPrice+r.extra;
+              r.unmatched=false;
+            }
+          });
+          calcResult.fulfillTotal=calcResult.orderDetails.reduce((s,r)=>s+r.fee,0);
+          calcResult.grandTotal=calcResult.fulfillTotal+calcResult.returnTotal+calcResult.storageTotal+calcResult.goodsTotal;
+          await saveBill(calcResult);
+          renderResult(calcResult);
+          toast(`已对 ${skuList.length} 个SKU套用默认价 ${sym}${defaultPrice}，并重新计算 ✓`,'success');
+        } else {
+          showUnmatchedModal(unmatchedMap,client);
+        }
+      } else {
+        showUnmatchedModal(unmatchedMap,client);
+      }
+    }
+  }catch(e){console.error(e);toast('计算出错：'+e.message,'error')}
+  finally{btn.innerHTML='开始计算';btn.disabled=false;setTimeout(()=>document.getElementById('calcProgress').classList.add('hidden'),1200)}
+}
+
+// ══════════════════════════════════════
+//  UNMATCHED SKU MODAL
+// ══════════════════════════════════════
+function copyUnmatchedSkus(){
+  const rows=[...document.querySelectorAll('#unmatchedBody tr')];
+  const skus=rows.map(tr=>tr.querySelector('td')?.textContent?.trim()).filter(Boolean);
+  if(!skus.length){toast('没有SKU可复制','error');return;}
+  navigator.clipboard.writeText(skus.join('\n')).then(()=>{
+    toast(`已复制 ${skus.length} 个SKU到剪贴板`,'success');
+  }).catch(()=>{
+    // 降级方案
+    const ta=document.createElement('textarea');
+    ta.value=skus.join('\n');ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();document.execCommand('copy');
+    document.body.removeChild(ta);
+    toast(`已复制 ${skus.length} 个SKU到剪贴板`,'success');
+  });
+}
+
+function batchFillUnmatched(){
+  const price=prompt('请输入要批量填充的单价（填入后覆盖所有空白输入框）：');
+  if(price===null)return; // 取消
+  const val=parseFloat(price);
+  if(isNaN(val)||val<0){toast('请输入有效的价格','error');return;}
+  const inputs=[...document.querySelectorAll('#unmatchedBody .sku-patch-input')];
+  inputs.forEach(inp=>{inp.value=val;});
+  toast(`已批量填充 ${inputs.length} 个SKU代发费，单价 ${val}`,'success');
+}
+
+function showUnmatchedModal(unmatchedMap,client){
+  const skus=Object.keys(unmatchedMap);
+  document.getElementById('unmatchedSummary').innerHTML=
+    `发现 <strong>${skus.length}</strong> 个未匹配SKU，影响 <strong>${skus.reduce((s,k)=>s+unmatchedMap[k],0)}</strong> 条订单，这些订单费用暂计为 ¥0。`;
+  // 显示默认代发费提示
+  const defaultPrice=(client?.defaultPrices||[])[0];
+  const hintEl=document.getElementById('unmatchedDefaultHint');
+  const textEl=document.getElementById('unmatchedDefaultText');
+  if(defaultPrice!=null){
+    const sym=(client?.billingCurrency||'CNY')==='PHP'?'₱':'¥';
+    textEl.textContent=`该客户已配置默认代发费：${sym}${defaultPrice}/单`;
+    hintEl.style.display='flex';
+    hintEl.dataset.price=defaultPrice;
+  } else {
+    hintEl.style.display='none';
+  }
+  const tbody=document.getElementById('unmatchedBody');tbody.innerHTML='';
+  skus.forEach(sku=>{
+    const tr=document.createElement('tr');tr.className='sku-patch-row';
+    tr.innerHTML=`<td class="mono">${sku}</td><td>${unmatchedMap[sku]} 单</td>
+      <td><input class="sku-patch-input" type="number" step="0.01" placeholder="必填" data-sku="${sku}"></td>
+      <td><div style="display:flex;gap:4px;align-items:center">
+        <input class="sku-goods-input" type="number" step="0.01" placeholder="可不填" data-sku="${sku}" style="width:90px">
+        <select class="sku-goods-currency" data-sku="${sku}" style="border:1px solid var(--border);border-radius:6px;padding:5px 4px;font-size:12px;background:#fff;color:var(--text)"><option value="CNY">CNY</option><option value="PHP">PHP</option></select>
+      </div></td>`;
+    tbody.appendChild(tr);
+  });
+  document.getElementById('unmatchedModal').classList.remove('hidden');
+}
+
+function fillDefaultPrice(){
+  const price=document.getElementById('unmatchedDefaultHint')?.dataset.price;
+  if(price==null)return;
+  document.querySelectorAll('#unmatchedBody .sku-patch-input').forEach(inp=>{inp.value=price;});
+  toast(`已填入默认价 ${price}，确认后点「保存并重新计算」`,'success');
+}
+
+async function applyUnmatchedPatch(){
+  const inputs=document.querySelectorAll('.sku-patch-input');
+  const patches={};let anyFilled=false;
+  inputs.forEach(inp=>{
+    const v=inp.value.trim();if(v==='')return;
+    patches[inp.dataset.sku]=+v;anyFilled=true;
+  });
+  if(!anyFilled){toast('请至少填写一个SKU的代发费','error');return}
+
+  // collect goods prices + currency
+  const goodsMap={};
+  document.querySelectorAll('.sku-goods-input').forEach(inp=>{
+    const v=inp.value.trim();if(v==='')return;
+    const sel=document.querySelector(`.sku-goods-currency[data-sku="${inp.dataset.sku}"]`);
+    goodsMap[inp.dataset.sku]={price:+v,currency:sel?sel.value:'CNY'};
+  });
+
+  // update client config
+  const client=calcResult.client;
+  const idx=clients.findIndex(c=>c.id===client.id);if(idx<0)return;
+  const bounds=[...(client.boundaries||[])].sort((a,b)=>a-b);
+  const tierCount=bounds.length+1;
+  Object.entries(patches).forEach(([sku,price])=>{
+    const gp=goodsMap[sku];
+    const existing=clients[idx].skus.find(s=>s.id===sku);
+    if(existing){
+      existing.prices=existing.prices||[];existing.prices.fill(price,0,tierCount);
+      if(gp!=null){existing.goodsPrice=gp.price;existing.goodsCurrency=gp.currency;}
+    } else {
+      const entry={id:sku,name:sku,prices:Array(tierCount).fill(price),l:0,w:0,h:0};
+      if(gp!=null){entry.goodsPrice=gp.price;entry.goodsCurrency=gp.currency;}
+      clients[idx].skus.push(entry);
+    }
+  });
+  saveClients();
+  // update calcResult.client reference
+  calcResult.client=clients[idx];
+  closeModal('unmatchedModal');
+  toast('已保存SKU配置，正在重新计算…','success');
+
+  // recalc affected orders in-place
+  const avg=calcResult.avgPerDay;
+  let newFulfill=0;
+  calcResult.orderDetails.forEach(r=>{
+    if(r.unmatched&&patches[r.sku]!=null){
+      r.basePrice=patches[r.sku];
+      r.fee=r.basePrice+r.extra;
+      r.unmatched=false;
+    }
+    newFulfill+=r.fee;
+  });
+  calcResult.fulfillTotal=newFulfill;
+  calcResult.grandTotal=newFulfill+calcResult.returnTotal+calcResult.storageTotal+(calcResult.goodsTotal||0);
+  await saveBill(calcResult);
+  renderResult();
+  toast('重新计算完成 ✓','success');
+}
+
+// ══════════════════════════════════════
+//  RENDER RESULT
+// ══════════════════════════════════════
+function fmt(n){return(+n||0).toFixed(2)}
+
+function renderResult(){
+  const R=calcResult;
+  document.getElementById('resultSection').classList.remove('hidden');
+  setTimeout(()=>document.getElementById('resultSection').scrollIntoView({behavior:'smooth',block:'start'}),100);
+  const bounds=[...(R.client.boundaries||[])].sort((a,b)=>a-b);
+  const labels=getTierLabels(bounds);
+  let tierIdx=bounds.length;for(let i=0;i<bounds.length;i++){if(R.avgPerDay<=bounds[i]){tierIdx=i;break}}
+  const tierLabel=labels[tierIdx]||labels[labels.length-1]||'无阶梯';
+  const unmatchedCount=R.orderDetails.filter(r=>r.unmatched).length;
+
+  const billingCur=(R.client.billingCurrency||'CNY');
+  const sym=billingCur==='PHP'?'₱':'¥';
+  const phpAmt=R.phpTotal||(R.goodsTotalByCurrency?.PHP)||0;
+  document.getElementById('resultHeader').innerHTML=`
+    <div class="result-client">${R.client.name}</div>
+    <div class="result-period">${R.yr}年${R.mo}月（${R.monthDays}天）· 月均 ${R.avgPerDay.toFixed(1)} 单/天 · 阶梯档位：${tierLabel}
+      ${unmatchedCount?`<span style="background:rgba(220,38,38,.3);padding:2px 10px;border-radius:20px;font-size:12px;margin-left:8px">⚠ ${unmatchedCount}单未匹配SKU</span>`:''}
+    </div>
+    <div class="result-total"><span>${sym}</span>${fmt(R.grandTotal)}${phpAmt?`<span style="font-size:18px;font-weight:400;margin-left:16px;opacity:.8">+₱${fmt(phpAmt)}</span>`:''}
+    </div>
+    <div class="result-breakdown" style="grid-template-columns:repeat(${(R.goodsTotal||phpAmt)?4:3},1fr)">
+      <div class="result-item"><div class="result-item-label">代发费用</div><div class="result-item-val">${sym}${fmt(R.fulfillTotal)}</div></div>
+      ${R.goodsTotal?`<div class="result-item"><div class="result-item-label">货物费用(CNY)</div><div class="result-item-val">¥${fmt(R.goodsTotal)}</div></div>`:''}
+      ${phpAmt?`<div class="result-item"><div class="result-item-label">货物费用(PHP)</div><div class="result-item-val" style="color:var(--gold)">₱${fmt(phpAmt)}</div></div>`:''}
+      <div class="result-item"><div class="result-item-label">退货处理费</div><div class="result-item-val">${sym}${fmt(R.returnTotal)}</div></div>
+      <div class="result-item"><div class="result-item-label">仓储费</div><div class="result-item-val">${sym}${fmt(R.storageTotal)}</div></div>
+    </div>`;
+
+  document.getElementById('detailTabs').innerHTML=`
+    <button class="detail-tab active" onclick="showTab('summary',this)">汇总</button>
+    <button class="detail-tab" onclick="showTab('fulfill',this)">代发明细 (${R.orderDetails.length}单)</button>
+    <button class="detail-tab" onclick="showTab('return',this)">退货明细 (${R.returnDetails.length}单)</button>
+    <button class="detail-tab" onclick="showTab('storage',this)">仓储明细 (${R.storageDetails.length}条)</button>
+    ${(R.goodsDetails&&R.goodsDetails.length)?`<button class="detail-tab" onclick="showTab('goods',this)">货物明细 (${R.goodsDetails.length}个SKU)</button>`:''}`;
+  showTab('summary',document.querySelector('.detail-tab'));
+}
+
+async function showTab(tab,btn,R,container){
+  if(!R)R=calcResult;
+  if(!container){
+    document.querySelectorAll('#detailTabs .detail-tab').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');container=document.getElementById('detailContent');
+  }
+  await _renderTab(tab,R,container);
+}
+
+async function _renderTab(tab,R,el){
+  if(tab==='summary'){
+    const clientObj=R.client||clients.find(c=>c.id===R.clientId)||{};
+    const recharges=[...(clientObj.recharges||[])].sort((a,b)=>a.date.localeCompare(b.date));
+    const monthPrefix=R.monthVal||(R.yr&&R.mo?`${R.yr}-${String(R.mo).padStart(2,'0')}`:'');
+    const monthR=recharges.filter(r=>monthPrefix&&r.date.startsWith(monthPrefix));
+    const monthRTotal=monthR.reduce((s,r)=>s+r.amt,0);
+    const monthEndStr=`${String(R.yr)}-${String(R.mo).padStart(2,'0')}-31`; // 字符串比较，31大于任何月末日期
+    const allRTotal=recharges.filter(r=>r.date<=monthEndStr).reduce((s,r)=>s+r.amt,0);
+    // 直接从IndexedDB实时计算，不依赖可能过期的billedCache
+    const allBills=await dbGetAll();
+    const clientBills=allBills.filter(b=>b.clientId===(clientObj.id||R.clientId||''));
+    const prevBilled=clientBills.filter(b=>b.monthVal!==(R.monthVal||'')).reduce((s,b)=>s+b.grandTotal,0);
+    const availBalance=allRTotal-prevBilled;  // 出账前可用余额（用于算应付）
+    // 剩余余额用当前grandTotal（含手动调整后的值），不用DB存的旧值
+    const allBilled=prevBilled+R.grandTotal;
+    const balance=allRTotal-allBilled;        // 出账后剩余余额
+    // 存到全局供生成图片用
+    window._lastBillBalance={openingBal:availBalance-monthRTotal,balance,payable:Math.max(0,R.grandTotal-availBalance),monthR,allRTotal,prevBilled};
+    const balColor='var(--text)';
+    const bankKey=clientObj.bankAccount||'ccb';
+    const bank=BANK_ACCOUNTS[bankKey]||BANK_ACCOUNTS.ccb;
+    const billingCur2=clientObj.billingCurrency||R.client?.billingCurrency||'CNY';
+    const sym2=billingCur2==='PHP'?'₱':'¥';
+    const curLabel=billingCur2==='PHP'?'PHP':'CNY';
+    const rechargeRows=monthR.length?monthR.map(r=>`<tr><td style="padding:6px 14px;border-bottom:1px solid var(--border-light);color:var(--text2)">${r.date}</td><td style="padding:6px 14px;border-bottom:1px solid var(--border-light);text-align:right;color:var(--green);font-family:monospace">+${sym2}${fmt(r.amt)}</td></tr>`).join(''):'';
+    // 从goodsDetails重建币种汇总（兼容旧历史记录缺goodsTotalByCurrency的情况）
+    const tabPhpTotal=(R.phpTotal)||(()=>{const tabByCurrency={};(R.goodsDetails||[]).forEach(r=>{if(r.currency==='PHP')tabByCurrency['PHP']=(tabByCurrency['PHP']||0)+r.fee;});return tabByCurrency['PHP']||((R.goodsTotalByCurrency||{})['PHP'])||0;})();
+
+    el.innerHTML=`<div style="max-width:520px">
+      <table style="width:100%;border-collapse:collapse;font-size:15px">
+        <thead><tr><th style="padding:10px 14px;background:var(--surface2);border-bottom:1px solid var(--border-light);font-size:13px;text-align:left">收费项目</th><th style="padding:10px 14px;background:var(--surface2);border-bottom:1px solid var(--border-light);font-size:13px;text-align:right">应收款（${curLabel}）</th></tr></thead>
+        <tbody>
+          <tr><td style="padding:12px 14px;border-bottom:1px solid var(--border-light)">代发费用</td><td style="padding:12px 14px;border-bottom:1px solid var(--border-light);text-align:right;font-family:monospace">${sym2}${fmt(R.fulfillTotal)}</td></tr>
+          ${R.goodsTotal?`<tr><td style="padding:12px 14px;border-bottom:1px solid var(--border-light)">货物费用（CNY）</td><td style="padding:12px 14px;border-bottom:1px solid var(--border-light);text-align:right;font-family:monospace">¥${fmt(R.goodsTotal)}</td></tr>`:''}
+          <tr><td style="padding:12px 14px;border-bottom:1px solid var(--border-light)">仓储费</td><td style="padding:12px 14px;border-bottom:1px solid var(--border-light);text-align:right;font-family:monospace">${sym2}${fmt(R.storageTotal)}</td></tr>
+          <tr><td style="padding:12px 14px;border-bottom:1px solid var(--border-light)">退货处理费</td><td style="padding:12px 14px;border-bottom:1px solid var(--border-light);text-align:right;font-family:monospace">${sym2}${fmt(R.returnTotal)}</td></tr>
+        </tbody>
+        <tfoot><tr><td style="padding:14px;font-weight:700;font-size:17px;background:var(--surface2)">${curLabel}合计</td><td style="padding:14px;font-weight:700;font-size:17px;color:var(--accent);text-align:right;background:var(--surface2);font-family:monospace">${sym2}${fmt(R.grandTotal)}</td></tr></tfoot>
+      </table>
+      <div style="margin-top:16px;border:1px solid var(--border-light);border-radius:var(--radius-sm);overflow:hidden">
+        <div style="padding:8px 14px;background:var(--surface2);font-size:12px;font-weight:600;color:var(--text2)">本月充值明细</div>
+        <table style="width:100%;border-collapse:collapse;font-size:13px">
+          <tbody>
+            <tr style="background:var(--accent-light)"><td style="padding:8px 14px;border-bottom:1px solid var(--border-light);color:var(--accent);font-weight:600">${R.yr}年${R.mo}月01日&nbsp;<span style="font-size:11px;font-weight:400">期初余额</span></td><td style="padding:8px 14px;border-bottom:1px solid var(--border-light);text-align:right;color:var(--accent);font-family:monospace;font-weight:600">${sym2}${fmt(availBalance-monthRTotal)}</td></tr>
+            ${rechargeRows}
+          </tbody>
+          ${monthR.length?`<tfoot><tr><td style="padding:8px 14px;font-weight:600;background:var(--surface2)">本月充值合计</td><td style="padding:8px 14px;text-align:right;font-weight:600;background:var(--surface2);color:var(--green);font-family:monospace">+${sym2}${fmt(monthRTotal)}</td></tr></tfoot>`:''}
+        </table>
+      </div>
+      <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:var(--surface2);border-radius:var(--radius-sm);border:1px solid var(--border-light)">
+        <span style="font-size:14px;font-weight:600">剩余余额</span>
+        <span style="font-size:18px;font-weight:700;font-family:monospace;color:${balColor}">${sym2}${fmt(balance)}</span>
+      </div>
+      ${(()=>{const payable=Math.max(0,R.grandTotal-availBalance);return payable>0?`<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:var(--red-light);border-radius:var(--radius-sm);border:1px solid #fecaca"><span style="font-size:14px;font-weight:700;color:var(--red)">应付${curLabel}</span><span style="font-size:20px;font-weight:700;font-family:monospace;color:var(--red)">${sym2}${fmt(payable)}</span></div>`:`<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface2);border-radius:var(--radius-sm);border:1px solid var(--border-light)"><span style="font-size:14px;color:var(--text)">应付${curLabel}</span><span style="font-size:14px;font-family:monospace;color:var(--text)">${sym2}0.00</span></div>`})()}
+      ${tabPhpTotal?`<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:var(--gold-light);border-radius:var(--radius-sm);border:1px solid #fde68a"><span style="font-size:14px;font-weight:600;color:var(--gold)">应付菲币（PHP）</span><span style="font-size:18px;font-weight:700;font-family:monospace;color:var(--gold)">₱${fmt(tabPhpTotal)}</span></div>`:''}
+      <div style="margin-top:20px;padding:14px 16px;background:var(--surface2);border-radius:var(--radius-sm);font-size:13px;color:var(--text2);line-height:1.9">
+        <div>客户：${R.clientName||clientObj.name||''}</div>
+        <div>结算周期：${R.yr}年${R.mo}月${R.monthDays?'（'+R.monthDays+'天）':''}</div>
+        <div>有效出货单数：${R.totalOrders} 单（已去重）</div>
+        <div>月均日单量：${(+R.avgPerDay).toFixed(1)} 单/天</div>
+      </div>
+      <div style="margin-top:12px;padding:14px 16px;background:var(--gold-light);border-radius:var(--radius-sm);font-size:13px;color:var(--text);line-height:1.9;border:1px solid #fde68a">
+        <div style="font-weight:600;margin-bottom:4px">${bank.name}</div>
+        <div>开户行：${bank.bank}</div>
+        <div>开户名：${bank.holder}</div>
+        <div>账号：<span style="font-family:monospace">${bank.account}</span></div>
+      </div></div>`;
+  }
+  if(tab==='fulfill'){
+    const details=R.orderDetails||[];
+    const display=details.slice(0,500);
+    const more=details.length>500?`<div style="text-align:center;padding:12px;color:var(--text3);font-size:13px">仅显示前500条，完整数据请导出Excel（共${details.length}条）</div>`:'';
+    const tabClientCfg=R.client||clients.find(c=>c.id===R.clientId)||{};
+    const tabSym=(tabClientCfg.billingCurrency||'CNY')==='PHP'?'₱':'¥';
+    el.innerHTML=`<div class="table-wrap">
+      <table><thead><tr><th>订单编号</th><th>发货时间</th><th>店铺名</th><th>SKU</th><th>件数</th><th>基础单价</th><th>叠加费</th><th class="text-right">合计</th></tr></thead>
+      <tbody>${display.map(r=>`<tr class="${r.unmatched?'row-error':''}">
+        <td class="mono" style="font-size:11px">${r.orderId}</td><td style="font-size:12px;color:var(--text2)">${r.shipTime||'—'}</td><td style="font-size:12px">${r.shop||'—'}</td><td>${r.sku}${r.unmatched?' <span class="tag tag-red" style="font-size:10px;padding:1px 6px">未匹配</span>':''}</td>
+        <td>${r.qty}</td><td>${r.unmatched?`<span style="color:var(--red)">${tabSym}0 (未匹配)</span>`:tabSym+fmt(r.basePrice)}</td>
+        <td>${r.extra>0?tabSym+fmt(r.extra):'<span style="color:var(--text3)">—</span>'}</td>
+        <td class="text-right" style="font-weight:600">${tabSym}${fmt(r.fee)}</td></tr>`).join('')}
+      </tbody>
+      <tfoot><tr><td colspan="5" style="padding:10px 14px">合计 ${details.length} 单</td><td class="text-right" style="padding:10px 14px;font-size:15px">${tabSym}${fmt(R.fulfillTotal)}</td></tr></tfoot>
+      </table></div>${more}`;
+  }
+  if(tab==='return'){
+    const details=R.returnDetails||[];
+    if(!details.length){el.innerHTML='<div class="empty-state" style="padding:40px"><div class="big">📭</div><p>暂无退货记录</p></div>';return}
+    const clientCfg=R.client||clients.find(c=>c.id===R.clientId)||{};
+    const retSym=(clientCfg.billingCurrency||'CNY')==='PHP'?'₱':'¥';
+    const fee=clientCfg.returnFee||(R.clientSnapshot?.returnFee)||R.returnFee||0;
+    el.innerHTML=`<div style="font-size:13px;color:var(--text2);margin-bottom:12px">每单处理费 ${retSym}${fmt(fee)} · 共 ${details.length} 单</div>
+      <div class="table-wrap"><table>
+      <thead><tr><th>运单号</th><th>店铺</th><th class="text-right">费用</th></tr></thead>
+      <tbody>${details.map(r=>`<tr><td class="mono" style="font-size:11px">${r.waybill||r.orderId||''}</td><td>${r.shop}</td><td class="text-right">${retSym}${fmt(fee)}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="2" style="padding:10px 14px">合计 ${details.length} 单</td><td class="text-right" style="padding:10px 14px;font-size:15px">${retSym}${fmt(R.returnTotal)}</td></tr></tfoot>
+      </table></div>`;
+  }
+  if(tab==='storage'){
+    const details=R.storageDetails||[];
+    const cfg=R.clientSnapshot||R.client;
+    if(!details.length){el.innerHTML='<div class="empty-state" style="padding:40px"><div class="big">🏭</div><p>无仓储费</p></div>';return}
+    const stSym=(cfg?.billingCurrency||'CNY')==='PHP'?'₱':'¥';
+    const isBillMode=R.storageBillMode||details[0]?.isBill;
+    if(isBillMode){
+      el.innerHTML=`<div style="font-size:13px;color:var(--text2);margin-bottom:12px">马帮StorageBill · 直接采用马帮计算金额（免费期已由马帮处理）</div>
+        <div class="table-wrap"><table>
+        <thead><tr><th>SKU</th><th>名称</th><th>计费天数</th><th class="text-right">费用</th></tr></thead>
+        <tbody>${details.map(r=>`<tr><td class="mono">${r.sku}</td><td>${r.name||'—'}</td><td>${r.billableDays}天</td><td class="text-right" style="font-weight:600">${stSym}${fmt(r.fee)}</td></tr>`).join('')}</tbody>
+        <tfoot><tr><td colspan="3" style="padding:10px 14px">合计 ${details.length} 个SKU</td><td class="text-right" style="padding:10px 14px;font-size:15px">${stSym}${fmt(R.storageTotal)}</td></tr></tfoot>
+        </table></div>`;
+      return;
+    }
+    const sMode=cfg?.storageMode||'volume';
+    if(sMode==='tiered'){
+      const storageSubtitle='阶梯费率模式 · 按月末库龄定档';
+      el.innerHTML=`<div style="font-size:13px;color:var(--text2);margin-bottom:12px">${storageSubtitle}</div>
+        <div class="table-wrap"><table>
+        <thead><tr><th>SKU</th><th>名称</th><th>在库数量</th><th>月末库龄(天)</th><th>费率档位</th><th>费率(${stSym}/m³/天)</th><th>体积(m³/件)</th><th>计费天数</th><th class="text-right">费用</th></tr></thead>
+        <tbody>${details.map(r=>`<tr><td class="mono">${r.sku}</td><td>${r.name}</td><td>${r.qty}</td><td>${r.ageDays}</td><td><span class="tag tag-blue" style="font-size:11px">${r.tierLabel||''}</span></td><td>${r.rate}</td><td>${r.vol}</td><td>${r.billableDays}</td><td class="text-right" style="font-weight:600">${stSym}${fmt(r.fee)}</td></tr>`).join('')}</tbody>
+        <tfoot><tr><td colspan="8" style="padding:10px 14px">合计</td><td class="text-right" style="padding:10px 14px;font-size:15px">${stSym}${fmt(R.storageTotal)}</td></tr></tfoot>
+        </table></div>`;
+    } else {
+    const storageSubtitle=sMode==='fixed'?`固定月租 ${stSym}${fmt(cfg?.storageFixed||0)}`:`免费 ${cfg?.freeDays||0} 天 · 费率 ${stSym}${cfg?.storageRate||0}/m³/天`;
+    el.innerHTML=`<div style="font-size:13px;color:var(--text2);margin-bottom:12px">${storageSubtitle}</div>
+      <div class="table-wrap"><table>
+      <thead><tr><th>SKU</th><th>名称</th><th>在库数量</th><th>库龄(天)</th><th>计费天数</th><th>体积(m³/件)</th><th class="text-right">费用</th></tr></thead>
+      <tbody>${details.map(r=>`<tr><td class="mono">${r.sku}</td><td>${r.name}</td><td>${r.qty}</td><td>${r.ageDays}</td><td>${r.billableDays}</td><td>${r.vol}</td><td class="text-right" style="font-weight:600">${stSym}${fmt(r.fee)}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="6" style="padding:10px 14px">合计</td><td class="text-right" style="padding:10px 14px;font-size:15px">${stSym}${fmt(R.storageTotal)}</td></tr></tfoot>
+      </table></div>`;
+    }
+  }
+  if(tab==='goods'){
+    const details=R.goodsDetails||[];
+    if(!details.length){el.innerHTML='<div class="empty-state" style="padding:40px"><div class="big">📦</div><p>无货物明细</p></div>';return}
+    const byC=R.goodsTotalByCurrency||{};
+    const currencySymbol=c=>c==='PHP'?'₱':'¥';
+    const summaryRows2=Object.entries(byC).map(([c,v])=>`<tr><td colspan="6" style="padding:8px 14px;font-weight:600">合计（${c}）</td><td class="text-right" style="padding:8px 14px;font-size:14px;font-weight:700">${currencySymbol(c)}${fmt(v)}</td></tr>`).join('');
+    el.innerHTML=`<div class="table-wrap"><table>
+      <thead><tr><th>SKU</th><th>名称</th><th>发出数量</th><th>退货数量</th><th>净发出</th><th>货物单价</th><th>货币</th><th class="text-right">货物金额</th></tr></thead>
+      <tbody>${details.map(r=>`<tr><td class="mono">${r.sku}</td><td>${r.name}</td><td>${r.outQty}</td><td>${r.retQty}</td><td style="font-weight:600">${r.netQty}</td><td>${currencySymbol(r.currency||'CNY')}${fmt(r.goodsPrice)}</td><td><span class="tag ${r.currency==='PHP'?'tag-gold':'tag-blue'}" style="font-size:11px">${r.currency||'CNY'}</span></td><td class="text-right" style="font-weight:600">${currencySymbol(r.currency||'CNY')}${fmt(r.fee)}</td></tr>`).join('')}</tbody>
+      <tfoot>${summaryRows2}</tfoot>
+      </table></div>`;
+  }
+}
+
+// ══════════════════════════════════════
+//  EXPORT
+// ══════════════════════════════════════
+function buildWorkbook(R){
+  const wb=XLSX.utils.book_new();
+  const [yr,mo]=[R.yr,R.mo];
+  // 调整备注辅助
+  const adjNote=(key,label)=>{
+    const a=adjustments[key];
+    if(!a||!a.note)return[];
+    const orig=key==='fulfillTotal'?R._origFulfill:key==='storageTotal'?R._origStorage:key==='returnTotal'?R._origReturn:R._origGoods;
+    return [[`  └ ${label}调整备注`,`原值¥${fmt(orig||0)} → 调整为¥${fmt(a.val)}，原因：${a.note}`]];
+  };
+  // 充值数据
+  const clientObj=R.client||clients.find(c=>c.id===R.clientId)||{};
+  const billingCurWb=clientObj.billingCurrency||R.client?.billingCurrency||'CNY';
+  const curLabelWb=billingCurWb==='PHP'?'PHP':'CNY';
+  const symWb=billingCurWb==='PHP'?'₱':'¥';
+  const recharges=[...(clientObj.recharges||[])].sort((a,b)=>a.date.localeCompare(b.date));
+  // 本月充值（结算月份内）
+  const monthPrefix=`${String(yr)}-${String(mo).padStart(2,'0')}`;
+  const monthRecharges=recharges.filter(r=>r.date.startsWith(monthPrefix));
+  const monthRechargeTotal=monthRecharges.reduce((s,r)=>s+r.amt,0);
+  const monthEndStrWb=`${String(yr)}-${String(mo).padStart(2,'0')}-31`;
+  const allRechargeTotal=recharges.filter(r=>r.date<=monthEndStrWb).reduce((s,r)=>s+r.amt,0);
+  // 直接用billedCache算本月前账单（exportExcel调用前billedCache已刷新）
+  const allBillsWb=Object.values(billedCache[clientObj.id||R.clientId||'']||[]);
+  const prevBilledWb=allBillsWb.filter(b=>b.monthVal!==(R.monthVal||'')).reduce((s,b)=>s+b.grandTotal,0);
+  const availBalanceWb=allRechargeTotal-prevBilledWb;
+  // 剩余余额用R.grandTotal（含手动调整后的值）
+  const balance=allRechargeTotal-prevBilledWb-R.grandTotal;
+  // 银行账户
+  const bankKey=clientObj.bankAccount||'ccb';
+  const bank=BANK_ACCOUNTS[bankKey]||BANK_ACCOUNTS.ccb;
+
+  // 防御：历史记录可能缺 goodsTotalByCurrency，从 goodsDetails 重建
+  const rebuiltByCurrency={};
+  (R.goodsDetails||[]).forEach(r=>{
+    const cur=r.currency||'CNY';
+    rebuiltByCurrency[cur]=(rebuiltByCurrency[cur]||0)+r.fee;
+  });
+  const effectiveByCurrency=Object.keys(rebuiltByCurrency).length?rebuiltByCurrency:(R.goodsTotalByCurrency||{});
+  const phpTotal=effectiveByCurrency['PHP']||0;
+  const phpTotalWb=(R.phpTotal)||((effectiveByCurrency['PHP'])||0);
+  const summaryRows=[
+    ['客户：',R.clientName||clientObj.name||''],
+    ['结算周期：',`${yr}年${mo}月`],
+    ['出货单数：',R.totalOrders],
+    ['月均日单量：',+(+R.avgPerDay).toFixed(1)],
+    [],
+    ['收费项目',`应收款（${curLabelWb}）`],
+    ['代发费用',+R.fulfillTotal.toFixed(2)],
+    ...adjNote('fulfillTotal','代发费用'),
+    ...(R.goodsTotal?[['货物费用（CNY）',+R.goodsTotal.toFixed(2)]]:[]),
+    ...adjNote('goodsTotal','货物费用'),
+    ['仓储费',+R.storageTotal.toFixed(2)],
+    ...adjNote('storageTotal','仓储费'),
+    ['退货处理费',+R.returnTotal.toFixed(2)],
+    ...adjNote('returnTotal','退货处理费'),
+    [],
+    [`${curLabelWb}合计`,+R.grandTotal.toFixed(2)],
+    ...(phpTotalWb?[['货物费用（PHP）',+phpTotalWb.toFixed(2)],['应付菲币（PHP）：',+phpTotalWb.toFixed(2)]]:[] ),
+    [],
+  ];
+  // 充值明细（含期初余额）
+  summaryRows.push([`${yr}年${mo}月01日 期初余额：`,+(availBalanceWb-monthRechargeTotal).toFixed(2)]);
+  if(monthRecharges.length){
+    summaryRows.push(['本月充值明细','']);
+    summaryRows.push(['日期','金额']);
+    monthRecharges.forEach(r=>summaryRows.push([r.date,+r.amt.toFixed(2)]));
+    summaryRows.push([`本月充值合计：`,+monthRechargeTotal.toFixed(2)]);
+    summaryRows.push([]);
+  }
+  const payable=Math.max(0, R.grandTotal - availBalanceWb);
+  summaryRows.push([`剩余余额（${curLabelWb}）：`,+balance.toFixed(2)]);
+  summaryRows.push([`应付${curLabelWb}：`,+payable.toFixed(2)]);
+  summaryRows.push([]);
+  summaryRows.push([bank.name,'']);
+  summaryRows.push(['开户行：',bank.bank]);
+  summaryRows.push(['开户名：',bank.holder]);
+  summaryRows.push(['账号：',bank.account]);
+
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(summaryRows),'合计');
+  if(R.orderDetails){
+    const fd=[['订单编号','发货时间','店铺名','SKU','件数','基础单价','叠加费','合计','备注']];
+    R.orderDetails.forEach(r=>fd.push([r.orderId,r.shipTime||'',r.shop||'',r.sku,r.qty,+r.basePrice.toFixed(2),+r.extra.toFixed(2),+r.fee.toFixed(2),r.unmatched?'SKU未匹配':'']));
+    fd.push(['','','','','','','合计',+R.fulfillTotal.toFixed(2)]);
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(fd),'代发费用明细');
+  }
+  if(R.returnDetails&&R.returnDetails.length){
+    const returnFeePerOrder=R.returnFee||(R.clientSnapshot?.returnFee)||(clientObj.returnFee)||0;
+    const rd=[['运单号','店铺',`处理费（每单¥${returnFeePerOrder}）`]];
+    R.returnDetails.forEach(r=>rd.push([r.waybill||r.orderId||'',r.shop,+returnFeePerOrder]));
+    rd.push(['','合计',+R.returnTotal.toFixed(2)]);
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rd),'退货处理费');
+  }
+  if(R.goodsDetails&&R.goodsDetails.length){
+    const gd=[['SKU','名称','发出数量','退货数量','净发出','货物单价','货币','货物金额']];
+    R.goodsDetails.forEach(r=>gd.push([r.sku,r.name,r.outQty,r.retQty,r.netQty,+r.goodsPrice.toFixed(2),r.currency||'CNY',+r.fee.toFixed(2)]));
+    // 按币种分组合计行
+    Object.entries(effectiveByCurrency).forEach(([c,v])=>gd.push(['','','','','',`合计（${c}）`,c,+(+v).toFixed(2)]));
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(gd),'货物明细');
+  }
+  if(R.storageDetails&&R.storageDetails.length){
+    const isBillModeWb=R.storageBillMode||R.storageDetails?.[0]?.isBill;
+    let sd;
+    if(isBillModeWb){
+      sd=[['SKU','名称','计费天数','费用（马帮StorageBill）']];
+      R.storageDetails.forEach(r=>sd.push([r.sku,r.name||'',r.billableDays,+r.fee.toFixed(2)]));
+    } else {
+      sd=[['SKU','名称','在库数量','库龄(天)','计费天数','体积(m³/件)','费用']];
+      R.storageDetails.forEach(r=>sd.push([r.sku,r.name,r.qty,r.ageDays,r.billableDays,+r.vol,+r.fee.toFixed(2)]));
+    }
+    sd.push(['','','','','','合计',+R.storageTotal.toFixed(2)]);
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sd),'仓储费');
+  }
+  return wb;
+}
+
+// ── 手动调整 ──
+// adjustments 结构: {storageTotal:{val,note}, fulfillTotal:{val,note}, returnTotal:{val,note}, goodsTotal:{val,note}}
+let adjustments = {};
+
+function openAdjustModal(){
+  if(!calcResult){toast('请先计算','error');return;}
+  const R=calcResult;
+  const fields=[
+    {key:'fulfillTotal', label:'代发费用', cur:R.fulfillTotal},
+    {key:'storageTotal', label:'仓储费', cur:R.storageTotal},
+    {key:'returnTotal',  label:'退货处理费', cur:R.returnTotal},
+    ...(R.goodsTotal?[{key:'goodsTotal', label:'货物费用(CNY)', cur:R.goodsTotal}]:[]),
+  ];
+  document.getElementById('adjustFields').innerHTML=fields.map(f=>`
+    <div style="margin-bottom:14px;padding:12px 14px;background:var(--surface2);border-radius:var(--radius-sm)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-size:13px;font-weight:600">${f.label}</span>
+        <span style="font-size:13px;color:var(--text2)">原值 ¥${fmt(f.cur)}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div><label>调整后金额（留空=不调整）</label>
+          <input type="number" step="0.01" placeholder="¥${fmt(f.cur)}" id="adj-val-${f.key}"
+            value="${adjustments[f.key]!=null?adjustments[f.key].val:''}"
+            style="padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:var(--font);width:100%;background:#fff;outline:none">
+        </div>
+        <div><label>备注原因</label>
+          <input type="text" placeholder="例：首月仅存15天" id="adj-note-${f.key}"
+            value="${adjustments[f.key]!=null?adjustments[f.key].note:''}"
+            style="padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:var(--font);width:100%;background:#fff;outline:none">
+        </div>
+      </div>
+    </div>`).join('');
+  document.getElementById('adjustModal').classList.remove('hidden');
+}
+
+function applyAdjust(){
+  const R=calcResult;
+  const keys=['fulfillTotal','storageTotal','returnTotal','goodsTotal'];
+  keys.forEach(k=>{
+    const valEl=document.getElementById('adj-val-'+k);
+    const noteEl=document.getElementById('adj-note-'+k);
+    if(!valEl)return;
+    const v=valEl.value.trim();
+    if(v!==''){
+      adjustments[k]={val:+v, note:noteEl.value.trim()};
+    } else {
+      delete adjustments[k];
+    }
+  });
+  // 重算 grandTotal
+  const base={
+    fulfillTotal: R._origFulfill??R.fulfillTotal,
+    storageTotal: R._origStorage??R.storageTotal,
+    returnTotal:  R._origReturn??R.returnTotal,
+    goodsTotal:   (R._origGoods!=null?R._origGoods:(R.goodsTotal||0)),
+  };
+  // 保存原始值（首次调整时）
+  if(R._origFulfill==null){R._origFulfill=R.fulfillTotal;R._origStorage=R.storageTotal;R._origReturn=R.returnTotal;R._origGoods=R.goodsTotal||0;}
+  R.fulfillTotal = adjustments.fulfillTotal!=null ? adjustments.fulfillTotal.val : R._origFulfill;
+  R.storageTotal = adjustments.storageTotal!=null ? adjustments.storageTotal.val : R._origStorage;
+  R.returnTotal  = adjustments.returnTotal!=null  ? adjustments.returnTotal.val  : R._origReturn;
+  R.goodsTotal   = adjustments.goodsTotal!=null   ? adjustments.goodsTotal.val   : R._origGoods;
+  R.grandTotal   = R.fulfillTotal + R.storageTotal + R.returnTotal + R.goodsTotal;  closeModal('adjustModal');
+  renderResult();
+  // 把调整后的值写回 IndexedDB，历史记录查看时同步生效
+  saveBill(calcResult).then(()=>{
+    const adjCount=Object.keys(adjustments).length;
+    if(adjCount) toast(`已应用 ${adjCount} 项手动调整，已同步保存`,'success');
+    else toast('已清除所有调整，已同步保存','success');
+  });
+}
+
+function exportExcel(){
+  if(!calcResult)return;
+  const wb=buildWorkbook(calcResult);
+  const name=calcResult.clientName||calcResult.client?.name;
+  XLSX.writeFile(wb,`代发费_${name}_${calcResult.yr}年${calcResult.mo}月.xlsx`);
+  toast('已导出 Excel','success');
+}
+
+// ══════════════════════════════════════
+//  HISTORY
+// ══════════════════════════════════════
+async function renderHistory(){
+  const list=document.getElementById('historyList');
+  const empty=document.getElementById('historyEmpty');
+  list.innerHTML='';
+  const all=await dbGetAll();
+  all.sort((a,b)=>b.savedAt-a.savedAt);
+
+  // 重建客户筛选下拉（每次重建避免重复）
+  const clientSel=document.getElementById('historyFilterClient');
+  const filterClient=clientSel?.value||'';
+  const filterMonth=document.getElementById('historyFilterMonth')?.value||'';
+  if(clientSel){
+    const curVal=clientSel.value;
+    clientSel.innerHTML='<option value="">全部客户</option>';
+    const seen=new Set();
+    all.forEach(rec=>{if(rec.clientId&&!seen.has(rec.clientId)){seen.add(rec.clientId);const opt=document.createElement('option');opt.value=rec.clientId;opt.textContent=rec.clientName;clientSel.appendChild(opt);}});
+    if(curVal) clientSel.value=curVal;
+  }
+
+  // 筛选
+  const filtered=all.filter(rec=>{
+    if(filterClient&&rec.clientId!==filterClient)return false;
+    if(filterMonth&&rec.monthVal!==filterMonth)return false;
+    return true;
+  });
+
+  if(!filtered.length){empty.classList.remove('hidden');list.innerHTML='';return}
+  empty.classList.add('hidden');
+
+  // 统计：CNY合计 + PHP合计
+  let cnyTotal=0,phpTotal=0;
+  filtered.forEach(rec=>{
+    const cur=(rec.client?.billingCurrency)||(clients.find(c=>c.id===rec.clientId)?.billingCurrency)||'CNY';
+    if(cur==='PHP') phpTotal+=rec.grandTotal||0;
+    else cnyTotal+=rec.grandTotal||0;
+  });
+  const statsHtml=`<div style="display:flex;gap:12px;margin-bottom:14px;flex-wrap:wrap">
+    <div style="padding:10px 16px;background:var(--surface2);border-radius:var(--radius-sm);border:1px solid var(--border-light);font-size:13px">
+      共 <strong>${filtered.length}</strong> 条记录
+      ${cnyTotal>0?`&nbsp;·&nbsp;CNY合计 <strong style="color:var(--accent)">¥${fmt(cnyTotal)}</strong>`:''}
+      ${phpTotal>0?`&nbsp;·&nbsp;PHP合计 <strong style="color:var(--gold)">₱${fmt(phpTotal)}</strong>`:''}
+    </div>
+  </div>`;
+  list.innerHTML=statsHtml;
+
+  filtered.forEach(rec=>{
+    const saved=new Date(rec.savedAt);
+    const savedStr=`${saved.getFullYear()}/${saved.getMonth()+1}/${saved.getDate()} ${String(saved.getHours()).padStart(2,'0')}:${String(saved.getMinutes()).padStart(2,'0')}`;
+    const hasDetail=rec.hasDetail;
+    const cur=(rec.client?.billingCurrency)||(clients.find(c=>c.id===rec.clientId)?.billingCurrency)||'CNY';
+    const sym=cur==='PHP'?'₱':'¥';
+    const row=document.createElement('div');row.className='history-row';
+    row.innerHTML=`
+      <div><div class="history-label">客户</div><div class="history-val">${rec.clientName}</div></div>
+      <div><div class="history-label">结算月份</div><div class="history-val">${rec.monthVal}</div></div>
+      <div><div class="history-label">合计应收</div><div class="history-val" style="color:var(--accent)">${sym}${fmt(rec.grandTotal)}</div></div>
+      <div><div class="history-label">保存时间</div><div class="history-val" style="font-weight:400;font-size:13px">${savedStr} ${hasDetail?'<span class="tag tag-green" style="font-size:11px">含明细</span>':'<span class="tag tag-gray" style="font-size:11px">仅汇总</span>'}</div></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-secondary btn-sm" onclick="viewHistory('${rec.key}')">查看</button>
+        <button class="btn btn-warn btn-sm" onclick="openHistoryEdit('${rec.key}')">编辑</button>
+        <button class="btn btn-success btn-sm" onclick="exportHistory('${rec.key}')">导出</button>
+        <button class="btn btn-danger btn-sm btn-icon" onclick="deleteHistory('${rec.key}')">🗑️</button>
+      </div>`;
+    list.appendChild(row);
+  });
+}
+
+async function viewHistory(key){
+  const rec=await dbGet(key);if(!rec)return;
+  currentHistoryRecord=rec;
+  const [yr,mo]=rec.monthVal.split('-').map(Number);
+  rec.yr=yr;rec.mo=mo;
+  document.getElementById('hdTitle').textContent=`${rec.clientName} · ${rec.monthVal}`;
+  document.getElementById('hdSub').textContent=`出货 ${rec.totalOrders} 单 · 月均 ${(+rec.avgPerDay).toFixed(1)} 单/天 · 保存于 ${new Date(rec.savedAt).toLocaleDateString()}`;
+  const tabs=document.getElementById('hdTabs');
+  tabs.innerHTML=`
+    <button class="detail-tab active" onclick="hdShowTab('summary',this)">汇总</button>
+    ${rec.orderDetails?`<button class="detail-tab" onclick="hdShowTab('fulfill',this)">代发明细</button>`:''}
+    ${rec.returnDetails?`<button class="detail-tab" onclick="hdShowTab('return',this)">退货明细</button>`:''}
+    ${rec.storageDetails?`<button class="detail-tab" onclick="hdShowTab('storage',this)">仓储明细</button>`:''}`;
+  hdShowTab('summary',tabs.querySelector('.detail-tab'));
+  document.getElementById('hdExportBtn').onclick=()=>exportHistory(key);
+  document.getElementById('hdEditBtn').onclick=()=>{closeModal('historyDetailModal');openHistoryEdit(key);};
+  document.getElementById('historyDetailModal').classList.remove('hidden');
+}
+
+async function hdShowTab(tab,btn){
+  document.querySelectorAll('#hdTabs .detail-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  _renderTab(tab,currentHistoryRecord,document.getElementById('hdContent'));
+}
+
+async function openHistoryEdit(key){
+  const rec=await dbGet(key);if(!rec)return;
+  document.getElementById('historyEditSub').textContent=`${rec.clientName} · ${rec.monthVal}`;
+  document.getElementById('he-fulfill').value=rec.fulfillTotal??0;
+  document.getElementById('he-return').value=rec.returnTotal??0;
+  document.getElementById('he-storage').value=rec.storageTotal??0;
+  document.getElementById('he-note').value=rec.editNote||'';
+  document.getElementById('historyEditModal')._editKey=key;
+  document.getElementById('historyEditModal').classList.remove('hidden');
+}
+
+async function generateBillImage(source){
+  const R=source==='history'?currentHistoryRecord:calcResult;
+  if(!R){toast('没有账单数据','error');return;}
+  const clientObj=R.client||clients.find(c=>c.id===R.clientId)||{};
+  const billingCur=clientObj.billingCurrency||'CNY';
+  const sym=billingCur==='PHP'?'₱':'¥';
+  const bank=BANK_ACCOUNTS[clientObj.bankAccount||'ccb']||BANK_ACCOUNTS.ccb;
+  const yr=R.yr||+R.monthVal?.split('-')[0];
+  const mo=R.mo||+R.monthVal?.split('-')[1];
+  const monthDaysStr=R.monthDays?`（${R.monthDays}天）`:'';
+  const monthValStr=`${yr}-${String(mo).padStart(2,'0')}`;
+
+  // 先刷新汇总tab以确保_lastBillBalance是最新数据
+  await _renderTab('summary',R,document.createElement('div'));
+  const _bal=window._lastBillBalance||{};
+  const monthR=_bal.monthR||[];
+  const monthRTotal=monthR.reduce((s,r)=>s+r.amt,0);
+  const openingBal=_bal.openingBal??0;
+  const balance=_bal.balance??0;
+  const payable=_bal.payable??0;
+
+  const phpAmt2=R.phpTotal||(R.goodsTotalByCurrency?.PHP)||0;
+  // Canvas绘制
+  const DPR=2; // 高清
+  const W=480,PAD=36;
+  const isBillModeImg=R.storageBillMode||R.storageDetails?.[0]?.isBill;
+  const storageLabelImg=isBillModeImg?'仓储费(马帮账单)':'仓储费';
+  const feeRows=[[`代发费用`,R.fulfillTotal],[`货物费用(CNY)`,R.goodsTotal||0],[storageLabelImg,R.storageTotal],[`退货处理费`,R.returnTotal]].filter(r=>r[1]>0);
+  const chargeRows=[[`${yr}年${mo}月01日 期初余额`,openingBal],...monthR.map(r=>[`${r.date} 充值`,r.amt,true]),[`剩余余额`,balance],[`本月应付（CNY）`,payable]];
+  const phpExtraHeight=phpAmt2?60:0;
+  const H=PAD+60+80+20+feeRows.length*36+50+20+(chargeRows.length)*28+20+phpExtraHeight+90+PAD;
+
+  const cv=document.getElementById('billCanvas');
+  cv.width=W*DPR;cv.height=H*DPR;cv.style.width=W+'px';cv.style.height=H+'px';
+  const ctx=cv.getContext('2d');ctx.scale(DPR,DPR);
+
+  const C={bg:'#ffffff',text:'#1a1a1a',sub:'#666666',line:'#e8e8e8',accent:'#1a6ef5',green:'#16a34a',red:'#dc2626',gray:'#f5f5f5',border:'#cccccc'};
+  ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);
+
+  let y=PAD;
+  const tf=(text,x,yy,size,color,align,bold)=>{
+    ctx.font=`${bold?'700':'400'} ${size}px 'PingFang SC','Microsoft YaHei',sans-serif`;
+    ctx.fillStyle=color||C.text;ctx.textAlign=align||'left';
+    ctx.fillText(text,x,yy);ctx.textAlign='left';
+  };
+  const line=(y1,color,lw)=>{ctx.beginPath();ctx.moveTo(PAD,y1);ctx.lineTo(W-PAD,y1);ctx.strokeStyle=color||C.line;ctx.lineWidth=lw||1;ctx.stroke();};
+  const fmtN=n=>n==null?'—':fmt(n);
+
+  // 公司名
+  tf('NR菲律宾海外仓',W/2,y+22,18,C.text,'center',true);
+  tf('代  发  服  务  账  单',W/2,y+42,12,C.sub,'center',false);
+  y+=56;line(y,'#1a1a1a',1.5);y+=16;
+
+  // 客户信息块
+  ctx.fillStyle=C.gray;ctx.beginPath();ctx.roundRect(PAD,y,W-PAD*2,76,6);ctx.fill();
+  tf('客　　户：',PAD+12,y+22,13,C.sub);tf(R.clientName||clientObj.name||'',PAD+80,y+22,13,C.text,'left',true);
+  tf('结算周期：',PAD+12,y+44,13,C.sub);tf(`${yr}年${mo}月${monthDaysStr}`,PAD+80,y+44,13,C.text,'left',true);
+  tf('出货单数：',PAD+12,y+66,13,C.sub);tf(`${R.totalOrders}单（已去重）· 月均${(+R.avgPerDay).toFixed(1)}单/天`,PAD+80,y+66,13,C.text,'left',true);
+  y+=88;
+
+  // 收费明细
+  feeRows.forEach(([label,val])=>{
+    tf(label,PAD,y+16,14,C.text);tf(`${sym}${fmtN(val)}`,W-PAD,y+16,14,C.text,'right',true);
+    y+=36;line(y);
+  });
+  // CNY合计
+  y+=6;
+  tf('CNY合计',PAD,y+20,17,C.accent,'left',true);tf(`${sym}${fmtN(R.grandTotal)}`,W-PAD,y+20,20,C.accent,'right',true);
+  y+=36;
+  // PHP货物费用
+  if(phpAmt2){
+    tf('货物费用（PHP）',PAD,y+16,14,'#b45309');tf(`₱${fmtN(phpAmt2)}`,W-PAD,y+16,14,'#b45309','right',true);
+    y+=30;
+    tf('应付菲币（PHP）',PAD,y+18,15,'#d97706','left',true);tf(`₱${fmtN(phpAmt2)}`,W-PAD,y+18,16,'#d97706','right',true);
+    y+=30;
+  }
+  line(y,'#cccccc',1);y+=16;
+
+  // 充值余额块
+  ctx.fillStyle=C.gray;ctx.beginPath();ctx.roundRect(PAD,y,W-PAD*2,chargeRows.length*28+20,6);ctx.fill();
+  y+=14;
+  chargeRows.forEach(([label,val,isRecharge])=>{
+    const isPayable=label==='本月应付';
+    const isBalance=label==='剩余余额';
+    const color=isPayable&&val>0?C.red:isRecharge?C.green:isBalance?C.text:C.sub;
+    const bold=isPayable||isBalance;
+    const prefix=isRecharge?'+':'';
+    tf(label,PAD+12,y+18,13,color,'left',bold);
+    tf(`${prefix}${sym}${fmtN(val)}`,W-PAD-12,y+18,13,color,'right',bold);
+    y+=28;
+  });
+  y+=8;
+
+  // 汇款账户
+  y+=10;line(y);y+=14;
+  tf('汇款账户',PAD,y+16,13,C.text,'left',true);y+=28;
+  tf(`开户行：${bank.bank}`,PAD,y+14,13,C.sub);y+=24;
+  tf(`开户名：${bank.holder}`,PAD,y+14,13,C.sub);y+=24;
+  tf(`账　号：`,PAD,y+14,13,C.sub);tf(bank.account,PAD+60,y+14,14,C.text,'left',true);y+=24;
+
+  // 输出
+  window._billImageDataUrl=cv.toDataURL('image/png');
+  window._billImageFilename=`账单_${R.clientName||''}_${yr}年${mo}月.png`;
+  document.getElementById('billImagePreview').src=window._billImageDataUrl;
+  // 关闭其他可能打开的弹窗，确保图片弹窗在最前
+  ['historyDetailModal','adjustModal'].forEach(id=>{
+    document.getElementById(id)?.classList.add('hidden');
+  });
+  const modal=document.getElementById('billImageModal');
+  modal.classList.remove('hidden');
+  setTimeout(()=>{modal.querySelector('.modal').scrollTop=0;},50);
+}
+
+async function copyBillImage(){
+  if(!window._billImageDataUrl){toast('请先生成图片','error');return;}
+  try{
+    const res=await fetch(window._billImageDataUrl);
+    const blob=await res.blob();
+    await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+    toast('图片已复制，直接粘贴发给客户','success');
+  }catch(e){
+    // 降级：部分浏览器不支持clipboard写图片，提示手动长按
+    toast('请长按图片手动复制','');
+  }
+}
+
+function downloadBillImage(){
+  if(!window._billImageDataUrl)return;
+  const a=document.createElement('a');
+  a.href=window._billImageDataUrl;
+  a.download=window._billImageFilename||'账单.png';
+  a.click();
+}
+
+async function saveHistoryEdit(){
+  const modal=document.getElementById('historyEditModal');
+  const key=modal._editKey;if(!key)return;
+  const rec=await dbGet(key);if(!rec)return;
+  const fulfill=+document.getElementById('he-fulfill').value||0;
+  const ret=+document.getElementById('he-return').value||0;
+  const storage=+document.getElementById('he-storage').value||0;
+  const note=document.getElementById('he-note').value.trim();
+  rec.fulfillTotal=fulfill;
+  rec.returnTotal=ret;
+  rec.storageTotal=storage;
+  rec.grandTotal=fulfill+ret+storage+(rec.goodsTotal||0);
+  rec.editNote=note;
+  rec.editedAt=Date.now();
+  await dbPut(rec);
+  closeModal('historyEditModal');
+  // 刷新查看弹窗
+  currentHistoryRecord=rec;
+  const [yr,mo]=rec.monthVal.split('-').map(Number);rec.yr=yr;rec.mo=mo;
+  _renderTab('summary',rec,document.getElementById('hdContent'));
+  renderHistory();
+  toast('已保存修改','success');
+}
+
+async function exportHistory(key){
+  const rec=await dbGet(key);if(!rec)return;
+  const [yr,mo]=rec.monthVal.split('-').map(Number);rec.yr=yr;rec.mo=mo;
+  const wb=buildWorkbook(rec);
+  XLSX.writeFile(wb,`代发费_${rec.clientName}_${rec.monthVal}.xlsx`);
+  toast('已导出','success');
+}
+
+async function deleteHistory(key){
+  if(!confirm('确定删除这条记录？'))return;
+  await dbDelete(key);renderHistory();toast('已删除','success');
+}
+
+async function clearAllHistory(){
+  if(!confirm('确定清空所有历史记录？此操作不可恢复。'))return;
+  const all=await dbGetAll();
+  for(const r of all)await dbDelete(r.key);
+  renderHistory();toast('已清空','success');
+}
+
+// ══════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════
+(async()=>{
+  await openDB();
+  await autoClean45Days();
+  await refreshBilledCache();
+  renderClients();
+  const now=new Date();
+  document.getElementById('calcMonth').value=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  // 全局禁用number input滚轮改值
+  document.addEventListener('wheel',e=>{if(document.activeElement?.type==='number')e.preventDefault();},{passive:false});
+})();
+</script>
+</body>
+</html>
