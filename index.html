@@ -1809,9 +1809,11 @@ async function runCalc(){
           renderResult(calcResult);
           toast(`已对 ${skuList.length} 个SKU套用默认价 ${sym}${defaultPrice}，并重新计算 ✓`,'success');
         } else {
+          window._lastUnmatchedMap=unmatchedMap;
           showUnmatchedModal(unmatchedMap,client);
         }
       } else {
+        window._lastUnmatchedMap=unmatchedMap;
         showUnmatchedModal(unmatchedMap,client);
       }
     }
@@ -1974,7 +1976,7 @@ function renderResult(){
   document.getElementById('resultHeader').innerHTML=`
     <div class="result-client">${R.client.name}</div>
     <div class="result-period">${R.yr}年${R.mo}月（${R.monthDays}天）· 月均 ${R.avgPerDay.toFixed(1)} 单/天 · 阶梯档位：${tierLabel}
-      ${unmatchedCount?`<span style="background:rgba(220,38,38,.3);padding:2px 10px;border-radius:20px;font-size:12px;margin-left:8px">⚠ ${unmatchedCount}单未匹配SKU</span>`:''}
+      ${unmatchedCount?`<span onclick="showUnmatchedModal(window._lastUnmatchedMap,calcResult.client)" style="background:rgba(220,38,38,.3);padding:2px 10px;border-radius:20px;font-size:12px;margin-left:8px;cursor:pointer" title="点击补录未匹配SKU">⚠ ${unmatchedCount}单未匹配SKU</span>`:''}
     </div>
     <div class="result-total"><span>${sym}</span>${fmt(R.grandTotal)}${phpAmt?`<span style="font-size:18px;font-weight:400;margin-left:16px;opacity:.8">+₱${fmt(phpAmt)}</span>`:''}
     </div>
