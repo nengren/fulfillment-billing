@@ -227,6 +227,7 @@ hr.div{border:none;border-top:1px solid var(--border-light);margin:20px 0}
     <button class="nav-tab" onclick="switchPage('history',this)">历史记录</button>
   </div>
   <div style="display:flex;gap:8px;align-items:center;margin-left:auto">
+    <span style="font-size:11px;color:var(--text3);font-family:monospace;letter-spacing:.3px">v2026.12.01-4</span>
     <button class="btn btn-ghost btn-sm" onclick="exportBackup()" title="备份所有数据（客户配置+账单历史）">⬇ 备份数据</button>
     <button class="btn btn-ghost btn-sm" onclick="document.getElementById('restoreInput').click()" title="从备份文件恢复数据">⬆ 恢复数据</button>
     <input type="file" id="restoreInput" accept=".json" style="display:none" onchange="importBackup(this)">
