@@ -232,7 +232,7 @@ hr.div{border:none;border-top:1px solid var(--border-light);margin:20px 0}
     <button class="nav-tab" onclick="switchPage('history',this)">历史记录</button>
   </div>
   <div style="display:flex;gap:8px;align-items:center">
-    <span style="font-size:11px;color:var(--text3);font-family:monospace;letter-spacing:.3px">v2026.12.01-6</span>
+    <span style="font-size:11px;color:var(--text3);font-family:monospace;letter-spacing:.3px">v2026.12.01-7</span>
   </div>
 </nav>
 
@@ -548,6 +548,19 @@ hr.div{border:none;border-top:1px solid var(--border-light);margin:20px 0}
         <option value="cib">兴业银行（泉州市宏程时创）</option>
       </select>
     </div>
+  </div>
+  <hr class="div">
+  <div class="card-title">⚙️ 客户状态</div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px">
+    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:10px 16px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px" id="billingCycleLabel-monthly">
+      <input type="radio" name="billingCycle" value="monthly" style="width:auto;margin:0"> 每月结算
+    </label>
+    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:10px 16px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px" id="billingCycleLabel-irregular">
+      <input type="radio" name="billingCycle" value="irregular" style="width:auto;margin:0"> 不定期结算 <span style="font-size:12px;color:var(--text3)">不计入月度进度</span>
+    </label>
+    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:10px 16px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px" id="billingCycleLabel-retired">
+      <input type="radio" name="billingCycle" value="retired" style="width:auto;margin:0"> 已退仓 <span style="font-size:12px;color:var(--text3)">置灰显示，不计入进度</span>
+    </label>
   </div>
   <div class="modal-footer">
     <button class="btn btn-secondary" onclick="closeModal('clientModal')">取消</button>
@@ -913,23 +926,56 @@ async function renderClients(){
   g.innerHTML='';
   if(!clients.length){empty.classList.remove('hidden');return}
   empty.classList.add('hidden');
+
+  // 计算"本月应算月份"（同月度结算默认逻辑：1-15号→上月，否则→当月）
+  const now=new Date();
+  const refDate=now.getDate()<=15?new Date(now.getFullYear(),now.getMonth()-1,1):now;
+  const refMonth=`${refDate.getFullYear()}-${String(refDate.getMonth()+1).padStart(2,'0')}`;
+
+  let monthlyTotal=0,monthlyDone=0; // 进度统计：只统计"每月结算"客户
+
   clients.forEach(c=>{
-    const d=document.createElement('div');d.className='client-card';
+    const cycle=c.billingCycle||'monthly';
+    const isRetired=cycle==='retired';
+    const isIrregular=cycle==='irregular';
+    const isMonthly=cycle==='monthly';
+
+    const bills=billedCache[c.id]||[];
+    const hasBillThisMonth=bills.some(b=>b.monthVal===refMonth);
+
+    if(isMonthly){monthlyTotal++;if(hasBillThisMonth)monthlyDone++;}
+
+    const d=document.createElement('div');
+    d.className='client-card';
+    if(isRetired) d.style.cssText='opacity:0.45;filter:grayscale(60%)';
+
     const skuCnt=(c.skus||[]).length;const tierCnt=(c.boundaries||[]).length;
     const totalRecharge=(c.recharges||[]).reduce((s,r)=>s+r.amt,0);
-    const totalBilled=getClientTotalBilled(c.id); // from IndexedDB cache, updated async
+    const totalBilled=getClientTotalBilled(c.id);
     const balance=totalRecharge-totalBilled;
     const balClass=balance>=0?'balance-pos':'balance-neg';
+    const sym=(c.billingCurrency||'CNY')==='PHP'?'₱':'¥';
+
+    // 右上角状态徽章
+    const badgeHtml=isRetired
+      ?`<span style="font-size:11px;padding:2px 8px;border-radius:20px;background:var(--surface2);color:var(--text3);border:1px solid var(--border-light);margin-right:6px">已退仓</span>`
+      :isIrregular
+        ?`<span style="font-size:11px;padding:2px 8px;border-radius:20px;background:var(--surface2);color:var(--text3);border:1px solid var(--border-light);margin-right:6px">不定期</span>`
+        :hasBillThisMonth
+          ?`<span style="font-size:11px;padding:2px 8px;border-radius:20px;background:rgba(34,197,94,.15);color:#16a34a;border:1px solid rgba(34,197,94,.3);margin-right:6px">✓ 已出账</span>`
+          :`<span style="font-size:11px;padding:2px 8px;border-radius:20px;background:rgba(249,115,22,.12);color:#ea580c;border:1px solid rgba(249,115,22,.3);margin-right:6px">待出账</span>`;
+
     d.innerHTML=`
       <div class="client-card-actions">
+        ${badgeHtml}
         <button class="btn btn-secondary btn-sm btn-icon" title="充值记录" onclick="openRechargeModal('${c.id}')">💳</button>
         <button class="btn btn-secondary btn-sm btn-icon" title="编辑" onclick="openClientModal('${c.id}')">✏️</button>
         <button class="btn btn-danger btn-sm btn-icon" title="删除" onclick="delClient('${c.id}')">🗑️</button>
       </div>
       <div class="client-card-name">${c.name}</div>
       <div style="margin-top:8px;font-size:13px;color:var(--text2)">
-        累计充值 <strong>${(c.billingCurrency||'CNY')==='PHP'?'₱':'¥'}${fmt(totalRecharge)}</strong> &nbsp;·&nbsp;
-        余额 <strong class="${balClass}">${(c.billingCurrency||'CNY')==='PHP'?'₱':'¥'}${fmt(balance)}</strong>
+        累计充值 <strong>${sym}${fmt(totalRecharge)}</strong> &nbsp;·&nbsp;
+        余额 <strong class="${balClass}">${sym}${fmt(balance)}</strong>
       </div>
       <div style="margin-top:8px;display:flex;gap:4px;flex-wrap:wrap">
         ${c.pricingMode==='vol'?`<span class="tag tag-blue">体积分组</span>`:`<span class="tag tag-blue">${skuCnt}个SKU</span>`}
@@ -940,7 +986,7 @@ async function renderClients(){
     g.appendChild(d);
   });
 
-  // 汇总栏：按币种分组统计总充值和总余额
+  // 汇总栏：币种统计 + 月度进度
   const summary={};
   clients.forEach(c=>{
     const cur=c.billingCurrency||'CNY';
@@ -954,7 +1000,16 @@ async function renderClients(){
   });
   const bar=document.getElementById('clientSummaryBar');
   if(bar){
-    bar.innerHTML=Object.entries(summary).map(([cur,s])=>`
+    const progressHtml=monthlyTotal>0?`
+      <div style="display:flex;gap:12px;align-items:center;padding:10px 18px;background:var(--surface2);border-radius:var(--radius-sm);border:1px solid var(--border-light);font-size:13px">
+        <span style="color:var(--text2)">${refMonth} 出账进度</span>
+        <span style="font-weight:700;color:${monthlyDone===monthlyTotal?'#16a34a':'var(--accent)'}">${monthlyDone} / ${monthlyTotal}</span>
+        <div style="flex:1;min-width:80px;height:6px;background:var(--border-light);border-radius:3px;overflow:hidden">
+          <div style="height:100%;width:${Math.round(monthlyDone/monthlyTotal*100)}%;background:${monthlyDone===monthlyTotal?'#16a34a':'var(--accent)'};border-radius:3px;transition:width .3s"></div>
+        </div>
+        <span style="color:var(--text3);font-size:12px">${monthlyDone===monthlyTotal?'✓ 全部完成':'还剩 '+(monthlyTotal-monthlyDone)+' 个'}</span>
+      </div>`:'';
+    bar.innerHTML=progressHtml+Object.entries(summary).map(([cur,s])=>`
       <div style="display:flex;gap:16px;padding:10px 18px;background:var(--surface2);border-radius:var(--radius-sm);border:1px solid var(--border-light);font-size:13px">
         <span style="color:var(--text2)">${cur}客户</span>
         <span>累计充值 <strong>${s.sym}${fmt(s.totalR)}</strong></span>
@@ -1426,6 +1481,10 @@ function openClientModal(id){
   onPricingModeChange();
   // 恢复默认代发费
   renderDefaultPriceInputs(cm?.defaultPrices||null);
+  // 恢复客户状态
+  const cycle=cm?.billingCycle||'monthly';
+  const cycleRadio=document.querySelector(`input[name="billingCycle"][value="${cycle}"]`);
+  if(cycleRadio) cycleRadio.checked=true;
   // 恢复体积分组行
   document.getElementById('volPricingRows').innerHTML='';
   (cm?.volPricingRules||[]).forEach(r=>addVolPricingRow(r));
@@ -1463,6 +1522,7 @@ function saveClient(){
     freeDays:document.getElementById('f-freeDays').value!==''?+document.getElementById('f-freeDays').value:null,
     storageRate:+document.getElementById('f-storageRate').value||0,
     goodsSettle:document.getElementById('f-goodsSettle').checked,
+    billingCycle:document.querySelector('input[name="billingCycle"]:checked')?.value||'monthly',
     prefixRules:collectPrefixRules(),
     defaultPrices:collectDefaultPrices(),
     billingCurrency:document.querySelector('input[name="billingCurrency"]:checked')?.value||'CNY',
