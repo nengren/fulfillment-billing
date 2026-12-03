@@ -232,7 +232,7 @@ hr.div{border:none;border-top:1px solid var(--border-light);margin:20px 0}
     <button class="nav-tab" onclick="switchPage('history',this)">历史记录</button>
   </div>
   <div style="display:flex;gap:8px;align-items:center">
-    <span style="font-size:11px;color:var(--text3);font-family:monospace;letter-spacing:.3px">v2026.12.03-1</span>
+    <span style="font-size:11px;color:var(--text3);font-family:monospace;letter-spacing:.3px">v2026.12.03-2</span>
   </div>
 </nav>
 
@@ -1610,12 +1610,14 @@ async function parseStorageBillFile(file){
     const name=String(r['商品中文名/NameCn']||r['商品英文名/NameEn']||'').trim();
     const date=String(r['计费日期/Pay time']||'').substring(0,10);
     const qty=+r['剩余库存/Left Stock']||0;
-    if(!skuMap[sku]) skuMap[sku]={sku,name,totalFee:0,days:new Set(),qty:0,customer:String(r['卖家/Company Name']||'').trim()};
+    if(!skuMap[sku]) skuMap[sku]={sku,name,totalFee:0,days:new Set(),lastDate:'',lastQty:0,customer:String(r['卖家/Company Name']||'').trim()};
     skuMap[sku].totalFee+=fee;
-    skuMap[sku].qty+=qty;
+    // 只累加最后一天（账单期末）的库存数量，各批次相加即为月末在库量
+    if(date>skuMap[sku].lastDate){skuMap[sku].lastDate=date;skuMap[sku].lastQty=qty;}
+    else if(date===skuMap[sku].lastDate){skuMap[sku].lastQty+=qty;}
     if(date) skuMap[sku].days.add(date);
   });
-  return Object.values(skuMap).map(s=>({...s,days:s.days.size}));
+  return Object.values(skuMap).map(s=>({...s,days:s.days.size,qty:s.lastQty}));
 }
 
 async function parseStockFile(file){
@@ -2211,7 +2213,8 @@ async function _renderTab(tab,R,el){
     const stSym=(cfg?.billingCurrency||'CNY')==='PHP'?'₱':'¥';
     const isBillMode=R.storageBillMode||details[0]?.isBill;
     if(isBillMode){
-      el.innerHTML=`<div style="font-size:13px;color:var(--text2);margin-bottom:12px">马帮StorageBill · 直接采用马帮计算金额（免费期已由马帮处理）</div>
+      el.innerHTML=`<div style="font-size:13px;color:var(--text2);margin-bottom:8px">马帮StorageBill · 直接采用马帮计算金额（免费期已由马帮处理）</div>
+        <div style="font-size:12px;color:var(--text3);margin-bottom:12px">⚠️ 数量为账单期最后一日的收费库存数，实际库存以 TMS 的库存数为准</div>
         <div class="table-wrap"><table>
         <thead><tr><th>SKU</th><th>名称</th><th>数量</th><th>计费天数</th><th class="text-right">费用</th></tr></thead>
         <tbody>${details.map(r=>`<tr><td class="mono">${r.sku}</td><td>${r.name||'—'}</td><td>${r.qty||'—'}</td><td>${r.billableDays}天</td><td class="text-right" style="font-weight:600">${stSym}${fmt(r.fee)}</td></tr>`).join('')}</tbody>
@@ -2359,7 +2362,7 @@ function buildWorkbook(R){
     const isBillModeWb=R.storageBillMode||R.storageDetails?.[0]?.isBill;
     let sd;
     if(isBillModeWb){
-      sd=[['SKU','名称','数量','计费天数','费用（马帮StorageBill）']];
+      sd=[['SKU','名称','数量','计费天数','费用（马帮StorageBill）'],['','','数量为账单期最后一日的收费库存数，实际库存以TMS库存数为准','','']];
       R.storageDetails.forEach(r=>sd.push([r.sku,r.name||'',r.qty||0,r.billableDays,+r.fee.toFixed(2)]));
     } else {
       sd=[['SKU','名称','在库数量','库龄(天)','计费天数','体积(m³/件)','费用']];
