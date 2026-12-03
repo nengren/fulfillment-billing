@@ -232,7 +232,7 @@ hr.div{border:none;border-top:1px solid var(--border-light);margin:20px 0}
     <button class="nav-tab" onclick="switchPage('history',this)">历史记录</button>
   </div>
   <div style="display:flex;gap:8px;align-items:center">
-    <span style="font-size:11px;color:var(--text3);font-family:monospace;letter-spacing:.3px">v2026.12.03-2</span>
+    <span style="font-size:11px;color:var(--text3);font-family:monospace;letter-spacing:.3px">v2026.12.03-3</span>
   </div>
 </nav>
 
@@ -649,8 +649,13 @@ hr.div{border:none;border-top:1px solid var(--border-light);margin:20px 0}
 <!-- ══ MODAL: HISTORY DETAIL ══ -->
 <div class="modal-backdrop hidden" id="historyDetailModal">
 <div class="modal">
-  <div class="modal-title" id="hdTitle"></div>
-  <div class="modal-sub" id="hdSub"></div>
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+    <div>
+      <div class="modal-title" id="hdTitle"></div>
+      <div class="modal-sub" id="hdSub"></div>
+    </div>
+    <button onclick="closeModal('historyDetailModal')" title="关闭" style="flex-shrink:0;background:none;border:none;cursor:pointer;font-size:20px;line-height:1;color:var(--text3);padding:4px 6px;border-radius:6px;margin-top:2px" onmouseover="this.style.background='var(--bg2)'" onmouseout="this.style.background='none'">✕</button>
+  </div>
   <div class="detail-tabs" id="hdTabs" style="margin-bottom:16px"></div>
   <div id="hdContent"></div>
   <div class="modal-footer">
