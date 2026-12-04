@@ -232,7 +232,7 @@ hr.div{border:none;border-top:1px solid var(--border-light);margin:20px 0}
     <button class="nav-tab" onclick="switchPage('history',this)">历史记录</button>
   </div>
   <div style="display:flex;gap:8px;align-items:center">
-    <span style="font-size:11px;color:var(--text3);font-family:monospace;letter-spacing:.3px">v2026.12.03-3</span>
+    <span style="font-size:11px;color:var(--text3);font-family:monospace;letter-spacing:.3px">v2026.12.04-1</span>
   </div>
 </nav>
 
@@ -1766,7 +1766,7 @@ async function runCalc(){
       const sbRows=await parseStorageBillFile(uploadedFiles.storagebill);
       sbRows.forEach(r=>{
         storageTotal+=r.totalFee;
-        storageDetails.push({sku:r.sku,name:r.name,qty:r.days,ageDays:'—',billableDays:r.days,vol:'—',fee:r.totalFee,isBill:true});
+        storageDetails.push({sku:r.sku,name:r.name,qty:r.qty,ageDays:'—',billableDays:r.days,vol:'—',fee:r.totalFee,isBill:true});
       });
     } else if(sMode==='fixed'&&client.storageFixed){
       storageTotal=client.storageFixed;
