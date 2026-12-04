@@ -232,7 +232,7 @@ hr.div{border:none;border-top:1px solid var(--border-light);margin:20px 0}
     <button class="nav-tab" onclick="switchPage('history',this)">历史记录</button>
   </div>
   <div style="display:flex;gap:8px;align-items:center">
-    <span style="font-size:11px;color:var(--text3);font-family:monospace;letter-spacing:.3px">v2026.12.04-2</span>
+    <span style="font-size:11px;color:var(--text3);font-family:monospace;letter-spacing:.3px">v2026.12.04-3</span>
   </div>
 </nav>
 
@@ -2602,9 +2602,8 @@ async function generateBillImage(source){
   const isBillModeImg=R.storageBillMode||R.storageDetails?.[0]?.isBill;
   const storageLabelImg=isBillModeImg?'仓储费(马帮账单)':'仓储费';
   const feeRows=[[`代发费用`,R.fulfillTotal],[`货物费用(CNY)`,R.goodsTotal||0],[storageLabelImg,R.storageTotal],[`退货处理费`,R.returnTotal]].filter(r=>r[1]>0);
-  const chargeRows=[[`${yr}年${mo}月01日 期初余额`,openingBal],...monthR.map(r=>[`${r.date} 充值`,r.amt,true]),[`剩余余额`,balance],[`本月应付（CNY）`,payable]];
-  const phpExtraHeight=phpAmt2?60:0;
-  const H=PAD+60+80+20+feeRows.length*36+50+20+(chargeRows.length)*28+20+phpExtraHeight+90+PAD;
+  const chargeRows=[[`${yr}年${mo}月01日 期初余额`,openingBal],...monthR.map(r=>[`${r.date} 充值`,r.amt,true]),[`剩余余额`,balance],[`本月应付（CNY）`,payable],...(phpAmt2?[[`应付菲币（PHP）`,phpAmt2,false,true]]:[])];
+  const H=PAD+60+80+20+feeRows.length*36+50+20+(chargeRows.length)*28+20+90+PAD;
 
   const cv=document.getElementById('billCanvas');
   cv.width=W*DPR;cv.height=H*DPR;cv.style.width=W+'px';cv.style.height=H+'px';
@@ -2643,26 +2642,20 @@ async function generateBillImage(source){
   y+=6;
   tf('CNY合计',PAD,y+20,17,C.accent,'left',true);tf(`${sym}${fmtN(R.grandTotal)}`,W-PAD,y+20,20,C.accent,'right',true);
   y+=36;
-  // PHP货物费用
-  if(phpAmt2){
-    tf('货物费用（PHP）',PAD,y+16,14,'#b45309');tf(`₱${fmtN(phpAmt2)}`,W-PAD,y+16,14,'#b45309','right',true);
-    y+=30;
-    tf('应付菲币（PHP）',PAD,y+18,15,'#d97706','left',true);tf(`₱${fmtN(phpAmt2)}`,W-PAD,y+18,16,'#d97706','right',true);
-    y+=30;
-  }
   line(y,'#cccccc',1);y+=16;
 
-  // 充值余额块
+  // 充值余额块（含应付菲币）
   ctx.fillStyle=C.gray;ctx.beginPath();ctx.roundRect(PAD,y,W-PAD*2,chargeRows.length*28+20,6);ctx.fill();
   y+=14;
-  chargeRows.forEach(([label,val,isRecharge])=>{
-    const isPayable=label==='本月应付';
+  chargeRows.forEach(([label,val,isRecharge,isPhp])=>{
+    const isPayableCNY=label==='本月应付（CNY）';
     const isBalance=label==='剩余余额';
-    const color=isPayable&&val>0?C.red:isRecharge?C.green:isBalance?C.text:C.sub;
-    const bold=isPayable||isBalance;
+    const color=isPhp?'#d97706':isPayableCNY&&val>0?C.red:isRecharge?C.green:isBalance?C.text:C.sub;
+    const bold=isPayableCNY||isBalance||isPhp;
     const prefix=isRecharge?'+':'';
+    const valStr=isPhp?`₱${fmtN(val)}`:`${prefix}${sym}${fmtN(val)}`;
     tf(label,PAD+12,y+18,13,color,'left',bold);
-    tf(`${prefix}${sym}${fmtN(val)}`,W-PAD-12,y+18,13,color,'right',bold);
+    tf(valStr,W-PAD-12,y+18,13,color,'right',bold);
     y+=28;
   });
   y+=8;
