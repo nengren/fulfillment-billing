@@ -232,7 +232,7 @@ hr.div{border:none;border-top:1px solid var(--border-light);margin:20px 0}
     <button class="nav-tab" onclick="switchPage('history',this)">历史记录</button>
   </div>
   <div style="display:flex;gap:8px;align-items:center">
-    <span style="font-size:11px;color:var(--text3);font-family:monospace;letter-spacing:.3px">v2026.12.04-1</span>
+    <span style="font-size:11px;color:var(--text3);font-family:monospace;letter-spacing:.3px">v2026.12.04-2</span>
   </div>
 </nav>
 
@@ -2587,7 +2587,15 @@ async function generateBillImage(source){
   const balance=_bal.balance??0;
   const payable=_bal.payable??0;
 
-  const phpAmt2=R.phpTotal||(R.goodsTotalByCurrency?.PHP)||0;
+  // 兼容旧历史记录：从goodsDetails重建PHP合计
+  const phpAmt2=(()=>{
+    if(R.phpTotal) return R.phpTotal;
+    if(R.goodsTotalByCurrency?.PHP) return R.goodsTotalByCurrency.PHP;
+    if(R.goodsDetails?.length){
+      let s=0;R.goodsDetails.forEach(r=>{if(r.currency==='PHP')s+=r.fee||0;});if(s)return s;
+    }
+    return 0;
+  })();
   // Canvas绘制
   const DPR=2; // 高清
   const W=480,PAD=36;
